@@ -229,6 +229,7 @@ class Chain:
   - `POST /analyze` → `{request_id, status, result, traces_summary}`
   - `POST /requests/{request_id}/supplement`
   - `GET /requests/{request_id}`
+  - `GET /requests?status=ok&sort=<ctx path>&order=desc&limit=50` — 검토 큐용 목록. 정렬 기본값은 `triage.yaml`의 `queue_sort`(예: `score.priority_score`)
 - 요청 로그: `logs/requests.jsonl`, 모든 줄에 `request_id`
 
 ### 5.10 `project.py` — 주제 repo 연결 계약 (`triage.yaml`)
@@ -241,6 +242,8 @@ dataset_version: eval-v1
 runs_dir: runs
 configs_dir: configs/runs
 report_dir: reports
+queue_sort: score.priority_score            # GET /requests 기본 정렬 (desc)
+custom_metrics: domain.metrics:compute       # (선택) (results: list[dict]) -> dict[str, float]
 default_run_vars: {fewshot: 3, cot: true, rubric: v1, context: selected, reminder: false, structured_mode: native}
 ```
 
@@ -353,6 +356,7 @@ runs/Run-02/
 - 비용: **총비용($)**, 케이스당 평균, Step·모델별
 - 캐시: read 토큰 비율
 - tag별 분해, `repeats>1`이면 평균±표준편차
+- 도메인 추가 지표: `triage.yaml`의 `custom_metrics` 함수가 있으면 호출해 summary와 History 시트에 열로 추가 (core는 내용을 모름)
 
 ### 7.10 `report.py` → CSV + Excel
 - `reports/history.csv` + `reports/eval_results.xlsx`
