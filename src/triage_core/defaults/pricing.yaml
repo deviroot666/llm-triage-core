@@ -1,0 +1,9 @@
+# USD per 1M tokens.
+# source: 1주차 강의자료 (2026-11). Cache write = TTL 5분 기준. 공식 pricing으로 재확인 권장.
+claude-sonnet-5-5:
+  tiers:
+    - {max_prompt_tokens: null, input: 2.00, output: 10.00, cache_write: 2.50, cache_read: 0.10}
+claude-haiku-5-5:
+  tiers:
+    - {max_prompt_tokens: 100000, input: 0.10, output: 0.50, cache_write: 0.125, cache_read: 0.01}
+    - {max_prompt_tokens: null, input: 0.50, output: 2.50, cache_write: 0.625, cache_read: 0.05}

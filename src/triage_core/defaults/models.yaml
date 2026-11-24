@@ -1,0 +1,3 @@
+# alias -> model ID. Steps reference aliases only.
+haiku: claude-haiku-5-5
+sonnet: claude-sonnet-5-5

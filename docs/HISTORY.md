@@ -1,5 +1,12 @@
 # HISTORY
 
+## 2026-11-24 — Phase 1 완료
+- 한 일: `usage.py`, `config.py`(+`defaults/models.yaml`, `pricing.yaml`), `schemas.py`, `prompts.py`, `llm/client.py`(LLMClient sync/async, FakeLLMClient, create_client), 단위 테스트 43개, `docs/OVERVIEW.md`
+- 결정: tier는 input+cache_write+cache_read 합으로 선택, 단가 없으면 None. `to_api_schema`는 $ref 인라인·title/default 제거·additionalProperties=false·전 필드 required(보수적, UNVERIFIED). 재시도는 429/529/연결 오류 최대 4회(1,2,4,8초). Fake는 스크립트 없으면 output schema로 stub 생성. 커밋 작성자는 repo 설정 없이 `-c`로 지정
+- 확인: SDK 타입으로 output_config(format/effort), cache_control(ttl), Usage 4종 토큰, temperature 부재, 모델 ID 확인
+- 관찰: 이 데스크톱 세션에서는 hook이 자동 실행되지 않는 것으로 보임(수동 `ruff format`으로 처리)
+- 다음 할 일: Phase 2 (Plan mode로 계획 먼저)
+
 ## 2026-11-24 — Phase 0 완료
 - 한 일: pyproject(hatchling, src 레이아웃), `triage_core/__init__.py`, .gitignore, .env.example, README 골격, `.claude/settings.json` + `hooks/ruff_format.py`, 스모크 테스트, `docs/CHECKLIST.md`
 - 결정: hook은 Python 스크립트(Windows 호환)로 작성, deny는 `.env` 읽기·수정과 `git push --force/-f`. pytest는 `-m 'not live'` 기본
