@@ -1,5 +1,12 @@
 # HISTORY
 
+## 2026-11-24 — Phase 4c 완료 (Phase 4 끝)
+- 한 일: `eval/report.py`(`build_report`: `history.csv` + `eval_results.xlsx` — History·ModelCompare·PerCase_<run>·Failures_<run>), toy 데이터(`data/cases.jsonl` dev 2 + test 10, `eval_spec.yaml`, `configs/runs/Run-01~03.yaml`), end-to-end 테스트 8개. `ToyResponder`에 모델별 비용 옵션 추가(tests 전용)
+- 결정: History는 Δ(parent 대비)와 노이즈 판정(parent std 이내)을 열로 포함, ModelCompare는 `changed_actual == ["models"]`인 쌍만. 숫자 셀 유지, % 서식(primary·Δ), 첫 행 고정, 열 너비 자동. CSV는 utf-8-sig(Excel 한글). toy test 10건 중 T-009·T-010은 실패 보고 경로를 검증하려고 일부러 틀리게 라벨링(wrong_label, priority_off_by_n)
+- 확인: `pytest -q` 177 passed, `ruff check .`·`ruff format --check .` 통과. 생성된 xlsx를 직접 열어 시트 8개(History, ModelCompare, PerCase×3, Failures×3)와 값 확인. 테스트 1건은 처음에 실패(xlsx가 0.0을 int 0으로 읽음) → 테스트 검사를 수정
+- 한계: toy는 입력 기반 Fake라 fewshot·모델 변경에 응답이 같아 Δ가 0이고 "노이즈 범위 이내"로 나옴(배선 검증용, 품질 비교 아님)
+- 다음 할 일: 필수 조건 평가 관련 4개 근거 보고 → 승인 후 체크 / Phase 5 (Plan mode로 계획 먼저)
+
 ## 2026-11-24 — Phase 4b 완료 (runlog·metrics·runner)
 - 한 일: `eval/runlog.py`(변경 그룹 계산·1-변수 검사·parent dataset hash 비교·`RunWriter`·run record), `eval/metrics.py`(태스크별 primary·세부 지표, 응답시간 평균/p50/p95, 비용, 캐시 비율, repeats 평균±표준편차, `within_noise`, custom_metrics 훅), `eval/runner.py`(`run_eval`: warm-up 1건 단독 → to_thread+semaphore 병렬, 케이스 단위 jsonl append), `pipeline.static_prompt_hash`, 테스트용 `tests/toy_responder.py`, 테스트 33개 추가
 - 결정: `fields.accuracy`는 필드별 대표 지표 평균. 비용은 알려진 값만 합산 + `cost.unknown_records`, 전부 모르면 None. 에러 케이스는 `status=error`로 기록하고 계속(채점 자체가 실패하면 grades 비움). 기존 run 디렉터리는 덮어쓰지 않고 거부(--resume 없음). run record의 출처 키는 diff 대상에서 제외. config 기록의 prompt hash는 케이스 동적 값을 뺀 static hash

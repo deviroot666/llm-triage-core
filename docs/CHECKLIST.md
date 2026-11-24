@@ -60,16 +60,16 @@
 - [x] RequestState + SQLite
 - [x] AnalyzeService, FastAPI 엔드포인트
 - [x] analyze → need_info → supplement → ok 흐름 테스트 통과
-- [ ] 커밋, STATE/HISTORY
+- [x] 커밋, STATE/HISTORY
 
 ## Phase 4 — eval (dataset·graders·failures·runner·metrics·runlog·report)
-- [ ] 계획 승인
-- [ ] dataset, graders(+단위 테스트), failures
-- [ ] runner(to_thread+semaphore, warm-up), metrics, runlog(1-변수 그룹 검사)
-- [ ] report(CSV + xlsx 4시트: History·PerCase·Failures·ModelCompare)
-- [ ] toy 10건 Fake run → runs/, history.csv, xlsx 생성
-- [ ] 1-변수 그룹 검사 테스트 통과 (models 3개 동시 변경 허용)
-- [ ] 커밋, STATE/HISTORY
+- [x] 계획 승인
+- [x] dataset, graders(+단위 테스트), failures (4a)
+- [x] runner(to_thread+semaphore, warm-up), metrics, runlog(1-변수 그룹 검사) (4b)
+- [x] report(CSV + xlsx 4시트: History·PerCase·Failures·ModelCompare) (4c)
+- [x] toy 10건 Fake run → runs/, history.csv, xlsx 생성 (4c)
+- [x] 1-변수 그룹 검사 테스트 통과 (models 3개 동시 변경 허용)
+- [x] 커밋, STATE/HISTORY
 
 ## Phase 5 — CLI + 주제 repo 1개
 - [ ] 계획 승인

@@ -1,0 +1,21 @@
+tasks:
+  classification:
+    primary: category.accuracy
+    fields:
+      category: {grader: exact, path: extract.category}
+  extraction:
+    primary: fields.accuracy
+    fields:
+      game_id: {grader: exact_nullable, path: extract.game_id}
+  answerability:
+    primary: refusal.f1
+    fields:
+      refusal: {grader: answer_status}
+  tool_use:
+    primary: tools.recall
+    fields:
+      tools: {grader: tool_calls, step: lookup}
+  scoring:
+    primary: priority.within_1
+    fields:
+      priority: {grader: ordinal, path: score.priority, order: [P4, P3, P2, P1], tolerance: 1}

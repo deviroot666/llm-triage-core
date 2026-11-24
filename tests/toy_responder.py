@@ -14,10 +14,17 @@ USAGE = TokenUsage(input_tokens=100, output_tokens=20, cache_read_input_tokens=5
 class ToyResponder(FakeLLMClient):
     """Answers extract / lookup / score from the user text, so call order does not matter."""
 
-    def __init__(self, *, delay_s: float = 0.0, cost_usd: float | None = 0.001):
+    def __init__(
+        self,
+        *,
+        delay_s: float = 0.0,
+        cost_usd: float | None = 0.001,
+        cost_by_model: dict[str, float] | None = None,
+    ):
         super().__init__()
         self.delay_s = delay_s
         self.cost_usd = cost_usd
+        self.cost_by_model = cost_by_model
         self._lock = threading.Lock()
         self._inflight = 0
         self.max_inflight = 0
@@ -46,9 +53,8 @@ class ToyResponder(FakeLLMClient):
                 self._inflight -= 1
 
     def _result(self, model, **kwargs) -> LLMResult:
-        return LLMResult(
-            usage=USAGE, latency_ms=10.0, cost_usd=self.cost_usd, model=model, **kwargs
-        )
+        cost = self.cost_by_model.get(model) if self.cost_by_model else self.cost_usd
+        return LLMResult(usage=USAGE, latency_ms=10.0, cost_usd=cost, model=model, **kwargs)
 
     def _respond(self, model, messages, tools, output_format) -> LLMResult:
         user = messages[0]["content"]

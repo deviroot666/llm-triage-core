@@ -1,0 +1,13 @@
+run_id: Run-02
+parent: Run-01
+changed: fewshot
+description: "few-shot 0 -> 3"
+prompt_version: v1
+models: {extract: haiku, lookup: haiku, score: haiku}
+params:
+  max_tokens: {extract: 512, lookup: 512, score: 1024}
+  effort: null
+prompt_variant: {fewshot: 3, cot: false, rubric: v1, context: full, reminder: false}
+dataset: {split: test}
+concurrency: 4
+repeats: 2
