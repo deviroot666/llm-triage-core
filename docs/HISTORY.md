@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 3 완료
+- 한 일: `state.py`(RequestState + SQLite StateStore, JSON 한 행), `service.py`(AnalyzeService: analyze/supplement/get, `logs/requests.jsonl`), `api.py`(FastAPI `create_app(service)`: POST /analyze, POST /requests/{id}/supplement, GET /requests/{id}), 테스트 7개 추가
+- 결정: supplement는 체인 전체 재실행(SPEC §5.8). fields는 `confirmed["supplement"]`에 누적해 `# 확정 상태`로 전달, 이전 facts는 `prior_facts`로 `# 조회 사실`에 주입. Chain이 만든 request_id는 state의 id로 교체(Chain 미수정). `create_app`은 service를 받음(`project` 연결은 Phase 5)
+- 확인: `pytest -q` 106 passed, `ruff check .` 통과, `ruff format --check .` 통과
+- 다음 할 일: 필수 조건 "상태 관리" 근거 보고 → 사용자 승인 후 체크 / Phase 4 (Plan mode로 계획 먼저)
+
 ## 2026-11-24 — Phase 2b 완료 (Phase 2 끝)
 - 한 일: `ToolStep`(tool 루프, facts는 tool_result 원본), `Chain`/`ChainResult`(stop_if, params per step, warm-up 이후 캐시 경고), `LLMClient.count_tokens` + `measure_static_prefix`/`Chain.measure_prefixes`, `examples/toy_domain/`(extract→lookup→score), 통합 테스트 8개, conftest를 tests 루트로 이동
 - 결정: `Chain.run(client, inputs, run_vars, params=None, *, warm, initial_ctx)` / stop_if 사유 need_info·unsupported는 그대로 status, 그 외는 error / is_error tool 결과는 calls에만 / Fake count_tokens는 글자수÷4 추정치. SPEC §5.7 반영

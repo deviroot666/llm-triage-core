@@ -56,10 +56,10 @@
 - [x] 커밋, STATE/HISTORY
 
 ## Phase 3 — state, service, api
-- [ ] 계획 승인
-- [ ] RequestState + SQLite
-- [ ] AnalyzeService, FastAPI 엔드포인트
-- [ ] analyze → need_info → supplement → ok 흐름 테스트 통과
+- [x] 계획 승인
+- [x] RequestState + SQLite
+- [x] AnalyzeService, FastAPI 엔드포인트
+- [x] analyze → need_info → supplement → ok 흐름 테스트 통과
 - [ ] 커밋, STATE/HISTORY
 
 ## Phase 4 — eval (dataset·graders·failures·runner·metrics·runlog·report)
