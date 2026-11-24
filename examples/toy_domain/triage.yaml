@@ -1,0 +1,11 @@
+# Toy project. Run from this directory with the examples folder importable:
+#   PYTHONPATH=.. TRIAGE_FAKE_LLM=1 triage-eval run configs/runs/Run-01.yaml
+name: toy-domain
+chain_factory: toy_domain.chain:build_chain
+eval_spec: eval_spec.yaml
+dataset: data/cases.jsonl
+dataset_version: eval-v1
+runs_dir: runs
+configs_dir: configs/runs
+report_dir: reports
+default_run_vars: {fewshot: 3, cot: false, rubric: v1, context: full, reminder: false}

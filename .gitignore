@@ -10,3 +10,7 @@ dist/
 .pytest_cache/
 .ruff_cache/
 .claude/settings.local.json
+
+# toy example outputs
+examples/toy_domain/runs/
+examples/toy_domain/reports/

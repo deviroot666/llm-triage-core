@@ -3,8 +3,12 @@ from dataclasses import asdict
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from triage_core.config import load_models, load_pricing, load_settings
+from triage_core.llm.client import create_client
 from triage_core.pipeline import ChainResult
+from triage_core.project import Project
 from triage_core.service import AnalyzeService
+from triage_core.state import StateStore
 
 
 class AnalyzeBody(BaseModel):
@@ -74,3 +78,24 @@ def create_app(service: AnalyzeService) -> FastAPI:
             raise HTTPException(status_code=404, detail="request not found") from None
 
     return app
+
+
+def create_project_app(project: Project, client=None) -> FastAPI:
+    """App for a topic repo: state.db and logs/ live under the project root.
+
+    client defaults to the real client, or the Fake client when TRIAGE_FAKE_LLM=1.
+    """
+    if client is None:
+        client = create_client(
+            load_settings(project.root / ".env"),
+            models=load_models(project.root),
+            pricing=load_pricing(project.root),
+        )
+    service = AnalyzeService(
+        project.chain_factory,
+        StateStore(project.root / "state.db"),
+        project.default_run_vars,
+        client,
+        log_path=project.root / "logs" / "requests.jsonl",
+    )
+    return create_app(service)

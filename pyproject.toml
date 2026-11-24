@@ -21,6 +21,10 @@ dependencies = [
     "python-dotenv",
 ]
 
+[project.scripts]
+triage-eval = "triage_core.cli:eval_main"
+triage-serve = "triage_core.cli:serve_main"
+
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
 

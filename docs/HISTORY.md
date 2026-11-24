@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 5a 완료 (core CLI·project.py)
+- 한 일: `project.py`(`load_project`: triage.yaml 로딩, `module:function` import, 경로는 root 기준), `cli.py`(`triage-eval run|report`, `triage-serve` 127.0.0.1, 사용자 오류는 exit 2), `api.create_project_app`(state.db·logs를 프로젝트 루트에), `pyproject [project.scripts]`, toy `triage.yaml`, 테스트 8개
+- 결정: 사용자 지시로 Phase 계획 승인 절차 생략(메모리에 기록). Fake 모드 `triage-eval run`은 기존 stub 응답이라 점수가 0(배선 확인용). fewshot 경로는 chain 스텝의 `fewshot` 속성에서 가져와 test 입력 누출 검사에 사용
+- 확인: `pytest -q` 187 passed, `ruff check .`·`ruff format --check .` 통과. 설치된 `triage-eval.exe`를 PowerShell에서 toy 프로젝트에 실행해 run·report 동작 확인. 테스트 4건은 처음에 fixture 버그(`runs` 무시 패턴이 `configs/runs`까지 제외)로 실패 → fixture 수정
+- 다음 할 일: 5b `game-report-triage` G0~G5
+
 ## 2026-11-24 — custom_metrics를 History 시트에 추가 (SPEC §7.9)
 - 한 일: `report.py` History에 `custom.<name>` 열 추가(`_custom_keys`: 모든 run의 `custom.*` 합집합, 정렬). 위치는 primary 뒤·평균 응답 앞. run에 없으면 빈 칸. CSV에도 동일하게 포함. 테스트 2개 추가
 - 결정: custom 지표는 의미(비율 여부)를 core가 몰라서 % 서식을 지정하지 않음. Δ·노이즈 판정은 primary에만 유지(SPEC 요구 없음)
