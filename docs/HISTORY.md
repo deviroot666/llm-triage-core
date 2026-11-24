@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 4b 완료 (runlog·metrics·runner)
+- 한 일: `eval/runlog.py`(변경 그룹 계산·1-변수 검사·parent dataset hash 비교·`RunWriter`·run record), `eval/metrics.py`(태스크별 primary·세부 지표, 응답시간 평균/p50/p95, 비용, 캐시 비율, repeats 평균±표준편차, `within_noise`, custom_metrics 훅), `eval/runner.py`(`run_eval`: warm-up 1건 단독 → to_thread+semaphore 병렬, 케이스 단위 jsonl append), `pipeline.static_prompt_hash`, 테스트용 `tests/toy_responder.py`, 테스트 33개 추가
+- 결정: `fields.accuracy`는 필드별 대표 지표 평균. 비용은 알려진 값만 합산 + `cost.unknown_records`, 전부 모르면 None. 에러 케이스는 `status=error`로 기록하고 계속(채점 자체가 실패하면 grades 비움). 기존 run 디렉터리는 덮어쓰지 않고 거부(--resume 없음). run record의 출처 키는 diff 대상에서 제외. config 기록의 prompt hash는 케이스 동적 값을 뺀 static hash
+- 확인: `pytest -q` 169 passed, `ruff check .`·`ruff format --check .` 통과. 테스트 1건이 처음에 실패했고(에러 기록 경로의 재채점 예외) 에러 경로를 방어하도록 수정 후 통과
+- 다음 할 일: Phase 4c (report + toy 10건 end-to-end)
+
 ## 2026-11-24 — Phase 4a 완료 (dataset·graders·failures)
 - 한 일: `eval/dataset.py`(`load_cases`: split 선택, test의 unreviewed 거부, few-shot 중복 거부, `dataset_hash`), `eval/graders.py`(7개 grader + `aggregate` + `load_eval_spec` + `grade_case`), `eval/failures.py`(`classify_failures`, `summarize_failures`), 단위 테스트 30개
 - 결정: Phase 4는 4a/4b/4c로 분할. Fake는 core 미변경, 테스트 전용 `ToyResponder` 사용(Phase 5 Fake 모드는 기존 stub). `expected` 키는 필드 `path`와 같고 tool_calls는 `<step>.tools`. few-shot 중복 검사는 입력의 가장 긴 문자열 값 기준 휴리스틱. expected.status≠ok이면 answer_status 필드만 채점. 실패 유형은 SPEC 9종 + `step_error`, `<field>_off_by_n`

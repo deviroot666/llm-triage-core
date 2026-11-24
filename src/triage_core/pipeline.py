@@ -353,6 +353,22 @@ def measure_static_prefix(client, step, run_vars: dict) -> int:
     )
 
 
+def static_prompt_hash(step, run_vars: dict) -> str:
+    """Hash of a step's static parts for a Run record: system blocks, user template, and the
+    tool definitions (ToolStep) or output schema (LLMStep). Excludes per-case dynamic text."""
+    template = step.user_template.read_text(encoding="utf-8")
+    if isinstance(step, ToolStep):
+        texts = [PromptTemplate.from_file(p).render() for p in step.system]
+        extra = json.dumps(step.tools.definitions(), sort_keys=True, ensure_ascii=False)
+    else:
+        texts, _, schema = _static_parts(step, run_vars)
+        extra = json.dumps(schema, sort_keys=True, ensure_ascii=False)
+        reminder = getattr(step, "reminder", None)
+        if run_vars.get("reminder") and reminder is not None:
+            template += "\n" + reminder.read_text(encoding="utf-8")
+    return prompt_hash("\n".join(texts) + "\n" + template + "\n" + extra)
+
+
 def _step_params(params: dict | None, step_name: str) -> dict:
     params = params or {}
     out: dict = {}
