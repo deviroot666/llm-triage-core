@@ -9,7 +9,8 @@
 
 ## 막힌 점
 - 없음
-- 미검증: `/hooks` 화면은 이 앱에서 못 열어서, hook 스크립트를 직접 실행해 동작만 확인함
+- 확인됨: `/hooks`에 Project PostToolUse(Edit|Write) 표시 (터미널 claude, 사용자 확인)
+- 미검증: 실제 Edit/Write 때 claude가 hook을 자동 실행하는지 (스크립트 단독 실행은 확인함)
 
 ## 실행 방법
 - python: `C:\simhwa\triage\.venv\Scripts\python.exe` (3.14.10), 항상 `-m pip` / `-m pytest` / `-m ruff`

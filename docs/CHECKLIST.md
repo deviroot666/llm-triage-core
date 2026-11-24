@@ -31,7 +31,7 @@
 - [x] `pip install -e ".[dev]"` 실행·출력 확인
 - [x] `python -c "import triage_core"` 확인
 - [x] `ruff check .`, `pytest -q` 실행·출력 확인
-- [x] hook 실제 동작 확인 (`/hooks` 화면은 미확인)
+- [x] hook 실제 동작 확인 (스크립트 단독 실행 + `/hooks` 표시 확인, 자동 실행은 미확인)
 - [x] git status 확인 후 커밋 `feat(core): phase 0 scaffold`
 - [x] STATE 덮어쓰기, HISTORY 맨 위 추가
 
