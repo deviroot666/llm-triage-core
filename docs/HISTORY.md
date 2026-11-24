@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 2a 완료
+- 한 일: `tools.py`(ToolRegistry: 타입힌트·docstring→스키마, 등록 순서 고정, 예외→is_error), `pipeline.py`(요청 조립 `build_request`, `LLMStep.run`, `StepTrace`), 단위 테스트 22개 추가
+- 결정: few-shot 파일은 `---` 줄로 구분·앞에서 N개 / `reminder: Path|None` 필드 추가 / `context_selector` 예약 키 `confirmed`·`facts` / system 템플릿은 변수 없이 렌더(StrictUndefined로 동적 값 혼입 차단) / CoT의 `reasoning`은 trace에만 보관 / prompt_json은 스키마를 정적 system 블록으로 추가. SPEC §5.7에 반영
+- 확인: `pytest -q` 65 passed, `ruff check .` 통과
+- 다음 할 일: Phase 2b (Plan mode로 계획 먼저)
+
 ## 2026-11-24 — client.py sync 전용 정리
 - 한 일: `AsyncLLMClient`·`FakeLLMClient.acreate` 삭제, async 테스트 2개 삭제, pyproject에서 `pytest-asyncio`와 asyncio 설정 제거, SPEC §2·§5.6 수정
 - 결정: 사용처 없는 의존성은 제거(사용 계획 있으면 유지가 기준). `count_tokens` 래퍼는 사용처가 생기는 Phase 2로 연기(제외 아님), SPEC §5.6 "Phase 1"→"Phase 2"

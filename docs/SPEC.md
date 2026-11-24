@@ -187,10 +187,11 @@ class LLMStep:            # 분류·추출·스코어링: output_config.format �
     model: str                         # 별칭
     system: list[Path]                 # 정적 블록 (순서대로)
     rubric: dict[str, Path] | None     # variant명 → 파일
-    fewshot: Path | None               # 예시 파일 (개수 variant 지원: 0이면 제외)
+    fewshot: Path | None               # 예시 파일. 예시를 `---` 줄로 구분, 앞에서 N개 사용 (0이면 제외)
+    reminder: Path | None              # run_vars.reminder가 켜질 때만 user 끝에 `# Reminder`로 추가
     user_template: Path
     output_model: type[BaseModel]
-    context_selector: Callable[[dict, dict], dict] | None = None  # (ctx, run_vars) → 템플릿 변수
+    context_selector: Callable[[dict, dict], dict] | None = None  # (ctx, run_vars) → 템플릿 변수. 예약 키 `confirmed`(확정 상태), `facts`(조회 사실)는 해당 섹션으로, 나머지는 user 템플릿 변수로 쓴다 (run_vars.context=selected일 때만. full이면 이전 ctx 전체)
     max_tokens: int = 1024
     structured_mode: Literal["native", "prompt_json"] = "native"
 

@@ -36,20 +36,23 @@
 - [x] STATE 덮어쓰기, HISTORY 맨 위 추가
 
 ## Phase 1 — config, LLMClient+Fake, prompts, schemas
-- [ ] 계획 승인
-- [ ] config + pricing(tier, None 처리)
-- [ ] LLMClient + FakeLLMClient
-- [ ] prompts (StrictUndefined, lint, hash)
-- [ ] schemas (with_reasoning 순서, to_api_schema)
-- [ ] `pytest -q tests/unit` 통과 + `ruff check .`
-- [ ] 커밋, STATE/HISTORY
+- [x] 계획 승인
+- [x] config + pricing(tier, None 처리)
+- [x] LLMClient(sync) + FakeLLMClient
+- [x] prompts (StrictUndefined, lint, hash)
+- [x] schemas (with_reasoning 순서, to_api_schema)
+- [x] `pytest -q tests/unit` 통과 + `ruff check .`
+- [x] 커밋, STATE/HISTORY
 
-## Phase 2 — tools, pipeline, Context 배치
-- [ ] 계획 승인
-- [ ] ToolRegistry, tool loop
-- [ ] LLMStep / ToolStep / Chain
-- [ ] 블록 순서 · cache_control 위치 · 재시도 · stop_if 테스트
-- [ ] Fake 통합 테스트 통과 + ruff
+## Phase 2 — tools, pipeline, Context 배치 (2a / 2b로 분할)
+- [x] 계획 승인
+- [x] 2a: ToolRegistry(스키마 생성·순서 고정·예외 처리)
+- [x] 2a: 요청 조립(블록 순서·cache_control·fewshot/rubric/cot/context/reminder variant)
+- [x] 2a: LLMStep(검증 재시도·prompt_json·trace)
+- [ ] 2b: ToolStep(tool loop, facts는 tool_result 원본)
+- [ ] 2b: Chain(stop_if, ChainResult, 캐시 경고 warm-up 조건)
+- [ ] 2b: count_tokens 래퍼 + 정적 prefix 길이 측정
+- [ ] 2b: Fake 통합 테스트(toy_domain) 통과 + ruff
 - [ ] 커밋, STATE/HISTORY
 
 ## Phase 3 — state, service, api
@@ -59,20 +62,20 @@
 - [ ] analyze → need_info → supplement → ok 흐름 테스트 통과
 - [ ] 커밋, STATE/HISTORY
 
-## Phase 4 — eval 전체 + generate
+## Phase 4 — eval (dataset·graders·failures·runner·metrics·runlog·report)
 - [ ] 계획 승인
 - [ ] dataset, graders(+단위 테스트), failures
-- [ ] runner, metrics, runlog(1-변수 검사)
-- [ ] report(CSV + xlsx 시트), generate
+- [ ] runner(to_thread+semaphore, warm-up), metrics, runlog(1-변수 그룹 검사)
+- [ ] report(CSV + xlsx 4시트: History·PerCase·Failures·ModelCompare)
 - [ ] toy 10건 Fake run → runs/, history.csv, xlsx 생성
-- [ ] 1-변수 거부 테스트 통과
+- [ ] 1-변수 그룹 검사 테스트 통과 (models 3개 동시 변경 허용)
 - [ ] 커밋, STATE/HISTORY
 
-## Phase 5 — web, CLI, template, triage-init
+## Phase 5 — CLI + 주제 repo 1개
 - [ ] 계획 승인
-- [ ] web components, CLI 엔트리포인트
-- [ ] template, triage-init
-- [ ] 생성 폴더에서 Fake 모드 `triage-eval run` · `triage-serve` 동작
+- [ ] CLI 엔트리포인트(triage-eval, triage-serve)
+- [ ] 주제 repo 1개 (도메인 체인·app.py·cases·Run-01)
+- [ ] Fake 모드 `triage-eval run` · `triage-serve` · streamlit 동작
 - [ ] 커밋, STATE/HISTORY
 
 ## Phase 6 — live smoke, README
