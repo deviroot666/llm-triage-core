@@ -29,6 +29,7 @@ packages = ["src/triage_core"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["examples", "tests"]
 markers = ["live: calls the real Claude API (run manually)"]
 addopts = "-m 'not live'"
 

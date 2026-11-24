@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 2b 완료 (Phase 2 끝)
+- 한 일: `ToolStep`(tool 루프, facts는 tool_result 원본), `Chain`/`ChainResult`(stop_if, params per step, warm-up 이후 캐시 경고), `LLMClient.count_tokens` + `measure_static_prefix`/`Chain.measure_prefixes`, `examples/toy_domain/`(extract→lookup→score), 통합 테스트 8개, conftest를 tests 루트로 이동
+- 결정: `Chain.run(client, inputs, run_vars, params=None, *, warm, initial_ctx)` / stop_if 사유 need_info·unsupported는 그대로 status, 그 외는 error / is_error tool 결과는 calls에만 / Fake count_tokens는 글자수÷4 추정치. SPEC §5.7 반영
+- 확인: `pytest -q` 99 passed, `ruff check .` 통과. 커밋 9530aad(ToolStep·Chain) + 이번 커밋(count_tokens·toy_domain)
+- 다음 할 일: 필수 조건 근거 검토(사용자) → Phase 3 (Plan mode로 계획 먼저)
+
 ## 2026-11-24 — Phase 2a 완료
 - 한 일: `tools.py`(ToolRegistry: 타입힌트·docstring→스키마, 등록 순서 고정, 예외→is_error), `pipeline.py`(요청 조립 `build_request`, `LLMStep.run`, `StepTrace`), 단위 테스트 22개 추가
 - 결정: few-shot 파일은 `---` 줄로 구분·앞에서 N개 / `reminder: Path|None` 필드 추가 / `context_selector` 예약 키 `confirmed`·`facts` / system 템플릿은 변수 없이 렌더(StrictUndefined로 동적 값 혼입 차단) / CoT의 `reasoning`은 trace에만 보관 / prompt_json은 스키마를 정적 system 블록으로 추가. SPEC §5.7에 반영

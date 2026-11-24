@@ -89,7 +89,20 @@ def _to_result(response, *, parse_json, latency_ms, retries, pricing) -> LLMResu
     )
 
 
-class LLMClient:
+class _CountTokensMixin:
+    def count_tokens(self, model, system_blocks, messages, *, tools=None) -> int:
+        """Input token count of a request via the API (no generation)."""
+        kwargs: dict[str, Any] = {
+            "model": self.models.get(model, model),
+            "system": system_blocks,
+            "messages": messages,
+        }
+        if tools:
+            kwargs["tools"] = tools
+        return self._sdk.messages.count_tokens(**kwargs).input_tokens
+
+
+class LLMClient(_CountTokensMixin):
     """Sync Claude client: model aliases, retries, usage/cost/latency recording."""
 
     def __init__(self, sdk=None, *, api_key=None, models=None, pricing=None, sleep=time.sleep):
@@ -162,6 +175,15 @@ class FakeLLMClient:
         self.script = list(script) if script is not None else None
         self.models = models if models is not None else load_models()
         self.calls: list[dict] = []
+        self.count_calls: list[dict] = []
+
+    def count_tokens(self, model, system_blocks, messages, *, tools=None) -> int:
+        """Offline estimate (~4 chars per token), not a real token count."""
+        self.count_calls.append(
+            {"model": model, "system_blocks": system_blocks, "messages": messages, "tools": tools}
+        )
+        payload = json.dumps([system_blocks, messages, tools or []], ensure_ascii=False)
+        return max(1, len(payload) // 4)
 
     def create(
         self,

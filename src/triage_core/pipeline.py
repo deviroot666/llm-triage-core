@@ -197,8 +197,8 @@ def _user_text(step, ctx: dict, inputs: dict, run_vars: dict) -> str:
     return "\n\n".join(parts)
 
 
-def build_request(step: LLMStep, ctx: dict, inputs: dict, run_vars: dict) -> Request:
-    """Assemble one request in the fixed SPEC §5.6 order (static system, then dynamic user)."""
+def _static_parts(step: LLMStep, run_vars: dict):
+    """Static system texts (SPEC §5.6 order), the output model, and the API output schema."""
     texts = [PromptTemplate.from_file(p).render() for p in step.system]
 
     rubric_name = run_vars.get("rubric")
@@ -223,9 +223,13 @@ def build_request(step: LLMStep, ctx: dict, inputs: dict, run_vars: dict) -> Req
         output_schema = None
     else:
         output_schema = schema
+    return texts, model_cls, output_schema
 
+
+def build_request(step: LLMStep, ctx: dict, inputs: dict, run_vars: dict) -> Request:
+    """Assemble one request in the fixed SPEC §5.6 order (static system, then dynamic user)."""
+    texts, model_cls, output_schema = _static_parts(step, run_vars)
     blocks = _static_blocks(texts)
-
     user_text = _user_text(step, ctx, inputs, run_vars)
 
     return Request(
@@ -333,6 +337,22 @@ class ChainResult:
     total_cost_usd: float | None
 
 
+def measure_static_prefix(client, step, run_vars: dict) -> int:
+    """Approximate static prefix size (tools + system) in tokens via count_tokens.
+
+    # UNVERIFIED: count_tokens support per model and its exactness vs. the cached prefix.
+    """
+    if isinstance(step, ToolStep):
+        texts = [PromptTemplate.from_file(p).render() for p in step.system]
+        tools = step.tools.definitions()
+    else:
+        texts, _, _ = _static_parts(step, run_vars)
+        tools = None
+    return client.count_tokens(
+        step.model, _static_blocks(texts), [{"role": "user", "content": "."}], tools=tools
+    )
+
+
 def _step_params(params: dict | None, step_name: str) -> dict:
     params = params or {}
     out: dict = {}
@@ -363,6 +383,13 @@ class Chain:
         self.stop_if = stop_if
         self.cache_min_tokens = cache_min_tokens or {}  # model alias -> min cacheable tokens
         self.prefix_tokens = prefix_tokens or {}  # step name -> measured static prefix tokens
+
+    def measure_prefixes(self, client, run_vars: dict) -> dict[str, int]:
+        """Measure each step's static prefix tokens (count_tokens) and keep them for warnings."""
+        self.prefix_tokens = {
+            s.name: measure_static_prefix(client, s, run_vars) for s in self.steps
+        }
+        return self.prefix_tokens
 
     def _cache_warning(self, step, trace: StepTrace, warm: bool) -> str | None:
         if not warm or trace.error:

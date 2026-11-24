@@ -49,11 +49,11 @@
 - [x] 2a: ToolRegistry(스키마 생성·순서 고정·예외 처리)
 - [x] 2a: 요청 조립(블록 순서·cache_control·fewshot/rubric/cot/context/reminder variant)
 - [x] 2a: LLMStep(검증 재시도·prompt_json·trace)
-- [ ] 2b: ToolStep(tool loop, facts는 tool_result 원본)
-- [ ] 2b: Chain(stop_if, ChainResult, 캐시 경고 warm-up 조건)
-- [ ] 2b: count_tokens 래퍼 + 정적 prefix 길이 측정
-- [ ] 2b: Fake 통합 테스트(toy_domain) 통과 + ruff
-- [ ] 커밋, STATE/HISTORY
+- [x] 2b: ToolStep(tool loop, facts는 tool_result 원본)
+- [x] 2b: Chain(stop_if, ChainResult, 캐시 경고 warm-up 조건)
+- [x] 2b: count_tokens 래퍼 + 정적 prefix 길이 측정
+- [x] 2b: Fake 통합 테스트(toy_domain) 통과 + ruff
+- [x] 커밋, STATE/HISTORY
 
 ## Phase 3 — state, service, api
 - [ ] 계획 승인
