@@ -1,5 +1,7 @@
 import json
+import logging
 import re
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -9,8 +11,10 @@ from pydantic import BaseModel, ValidationError
 
 from triage_core.prompts import PromptTemplate, prompt_hash
 from triage_core.schemas import to_api_schema, with_reasoning
+from triage_core.tools import ToolRegistry
 from triage_core.usage import TokenUsage
 
+log = logging.getLogger(__name__)
 _CACHE = {"type": "ephemeral"}
 
 
@@ -30,6 +34,7 @@ class StepTrace:
     retries: int = 0
     validation_retries: int = 0
     error: str | None = None
+    cache_warning: str | None = None
 
 
 @dataclass
@@ -162,6 +167,36 @@ def _fewshot_text(path: Path, n: int) -> str | None:
     return "# Examples\n" + "\n\n---\n\n".join(examples[:n])
 
 
+def _static_blocks(texts: list[str]) -> list[dict]:
+    blocks = [{"type": "text", "text": t} for t in texts]
+    blocks[-1]["cache_control"] = dict(_CACHE)
+    return blocks
+
+
+def _user_text(step, ctx: dict, inputs: dict, run_vars: dict) -> str:
+    """Dynamic user message: 확정 상태, 조회 사실, Input, (Reminder), in that order."""
+    template_vars = dict(inputs)
+    if run_vars.get("context", "full") == "selected" and step.context_selector:
+        selected = dict(step.context_selector(ctx, run_vars))
+        confirmed = selected.pop("confirmed", {})
+        facts = selected.pop("facts", [])
+        template_vars.update(selected)
+    else:
+        confirmed, facts = _split_ctx(ctx)
+
+    parts = []
+    if confirmed:
+        parts.append("# 확정 상태\n" + json.dumps(confirmed, ensure_ascii=False, indent=2))
+    if facts:
+        lines = [json.dumps(f, ensure_ascii=False) for f in facts]
+        parts.append("# 조회 사실\n" + "\n".join(lines))
+    parts.append(PromptTemplate.from_file(step.user_template).render(**template_vars).strip())
+    reminder = getattr(step, "reminder", None)
+    if run_vars.get("reminder") and reminder is not None:
+        parts.append("# Reminder\n" + reminder.read_text(encoding="utf-8").strip())
+    return "\n\n".join(parts)
+
+
 def build_request(step: LLMStep, ctx: dict, inputs: dict, run_vars: dict) -> Request:
     """Assemble one request in the fixed SPEC §5.6 order (static system, then dynamic user)."""
     texts = [PromptTemplate.from_file(p).render() for p in step.system]
@@ -189,28 +224,9 @@ def build_request(step: LLMStep, ctx: dict, inputs: dict, run_vars: dict) -> Req
     else:
         output_schema = schema
 
-    blocks = [{"type": "text", "text": t} for t in texts]
-    blocks[-1]["cache_control"] = dict(_CACHE)
+    blocks = _static_blocks(texts)
 
-    template_vars = dict(inputs)
-    if run_vars.get("context", "full") == "selected" and step.context_selector:
-        selected = dict(step.context_selector(ctx, run_vars))
-        confirmed = selected.pop("confirmed", {})
-        facts = selected.pop("facts", [])
-        template_vars.update(selected)
-    else:
-        confirmed, facts = _split_ctx(ctx)
-
-    parts = []
-    if confirmed:
-        parts.append("# 확정 상태\n" + json.dumps(confirmed, ensure_ascii=False, indent=2))
-    if facts:
-        lines = [json.dumps(f, ensure_ascii=False) for f in facts]
-        parts.append("# 조회 사실\n" + "\n".join(lines))
-    parts.append(PromptTemplate.from_file(step.user_template).render(**template_vars).strip())
-    if run_vars.get("reminder") and step.reminder is not None:
-        parts.append("# Reminder\n" + step.reminder.read_text(encoding="utf-8").strip())
-    user_text = "\n\n".join(parts)
+    user_text = _user_text(step, ctx, inputs, run_vars)
 
     return Request(
         system_blocks=blocks,
@@ -219,3 +235,204 @@ def build_request(step: LLMStep, ctx: dict, inputs: dict, run_vars: dict) -> Req
         output_model=model_cls,
         prompt_hash=prompt_hash("\n".join(texts) + "\n" + user_text),
     )
+
+
+def _clean_block(block: dict) -> dict:
+    """Keep only the fields the API accepts when echoing assistant blocks back."""
+    if block.get("type") == "tool_use":
+        return {k: block[k] for k in ("type", "id", "name", "input")}
+    if block.get("type") == "text":
+        return {"type": "text", "text": block.get("text", "")}
+    return block
+
+
+@dataclass
+class ToolStep:
+    """Function-calling step: model picks tools, the app runs them, results go back."""
+
+    name: str
+    model: str
+    system: list[Path]
+    user_template: Path
+    tools: ToolRegistry
+    max_tool_rounds: int = 3
+    context_selector: Callable[[dict, dict], dict] | None = None
+    max_tokens: int = 1024
+
+    def run(self, client, ctx: dict, inputs: dict, run_vars: dict, params: dict | None = None):
+        """Return ({"calls", "facts"} or None, StepTrace). facts come from raw tool results only."""
+        texts = [PromptTemplate.from_file(p).render() for p in self.system]
+        system_blocks = _static_blocks(texts)
+        tool_defs = self.tools.definitions()
+        user_text = _user_text(self, ctx, inputs, run_vars)
+        tools_key = json.dumps(tool_defs, sort_keys=True, ensure_ascii=False)
+        trace = StepTrace(
+            step=self.name,
+            model=self.model,
+            prompt_hash=prompt_hash("\n".join(texts) + "\n" + user_text + "\n" + tools_key),
+            rendered_input=user_text,
+        )
+        merged = {"max_tokens": self.max_tokens, **(params or {})}
+        messages: list[dict] = [{"role": "user", "content": user_text}]
+        calls: list[dict] = []
+        facts: list[dict] = []
+        costs: list[float | None] = []
+        for round_no in range(self.max_tool_rounds + 1):
+            result = client.create(
+                self.model, system_blocks, messages, tools=tool_defs, params=merged
+            )
+            _accumulate(trace, result)
+            costs.append(result.cost_usd)
+            if result.stop_reason != "tool_use":
+                break
+            if round_no == self.max_tool_rounds:
+                trace.error = f"max_tool_rounds ({self.max_tool_rounds}) exceeded"
+                trace.tool_calls = calls
+                trace.cost_usd = _sum_costs(costs)
+                return None, trace
+            result_blocks = []
+            for block in (b for b in result.content_blocks if b.get("type") == "tool_use"):
+                args = block.get("input") or {}
+                outcome = self.tools.execute(block["name"], args)
+                calls.append(
+                    {
+                        "tool": block["name"],
+                        "args": args,
+                        "result": outcome.result,
+                        "is_error": outcome.is_error,
+                    }
+                )
+                if not outcome.is_error:
+                    facts.append({"tool": block["name"], "args": args, "result": outcome.result})
+                tool_result = {
+                    "type": "tool_result",
+                    "tool_use_id": block["id"],
+                    "content": json.dumps(outcome.result, ensure_ascii=False),
+                }
+                if outcome.is_error:
+                    tool_result["is_error"] = True
+                result_blocks.append(tool_result)
+            messages = messages + [
+                {"role": "assistant", "content": [_clean_block(b) for b in result.content_blocks]},
+                {"role": "user", "content": result_blocks},
+            ]
+        trace.tool_calls = calls
+        trace.cost_usd = _sum_costs(costs)
+        return {"calls": calls, "facts": facts}, trace
+
+
+@dataclass
+class ChainResult:
+    request_id: str
+    status: Literal["ok", "need_info", "unsupported", "error"]
+    stop_reason: str | None
+    ctx: dict
+    traces: list[StepTrace]
+    total_usage: TokenUsage
+    total_latency_ms: float
+    total_cost_usd: float | None
+
+
+def _step_params(params: dict | None, step_name: str) -> dict:
+    params = params or {}
+    out: dict = {}
+    max_tokens = (params.get("max_tokens") or {}).get(step_name)
+    if max_tokens is not None:
+        out["max_tokens"] = max_tokens
+    if params.get("effort"):
+        out["effort"] = params["effort"]
+    return out
+
+
+class Chain:
+    """Runs steps in order, passing ctx along; stop_if may end the chain after any step.
+
+    stop_if(ctx) -> reason or None. "need_info"/"unsupported" become the chain status,
+    any other reason becomes status "error".
+    """
+
+    def __init__(
+        self,
+        steps: list,
+        stop_if: Callable[[dict], str | None] | None = None,
+        *,
+        cache_min_tokens: dict[str, int] | None = None,
+        prefix_tokens: dict[str, int] | None = None,
+    ):
+        self.steps = steps
+        self.stop_if = stop_if
+        self.cache_min_tokens = cache_min_tokens or {}  # model alias -> min cacheable tokens
+        self.prefix_tokens = prefix_tokens or {}  # step name -> measured static prefix tokens
+
+    def _cache_warning(self, step, trace: StepTrace, warm: bool) -> str | None:
+        if not warm or trace.error:
+            return None
+        prefix = self.prefix_tokens.get(step.name)
+        minimum = self.cache_min_tokens.get(step.model)
+        if prefix is None or minimum is None or prefix < minimum:
+            return None
+        if trace.usage.cache_read_input_tokens > 0:
+            return None
+        message = (
+            f"step {step.name}: no cache read after warm-up "
+            f"(prefix ~{prefix} tokens >= min {minimum}); prefix may have changed"
+        )
+        log.warning(message)
+        return message
+
+    def run(
+        self,
+        client,
+        inputs: dict,
+        run_vars: dict,
+        params: dict | None = None,
+        *,
+        warm: bool = False,
+        initial_ctx: dict | None = None,
+    ) -> ChainResult:
+        ctx = dict(initial_ctx or {})
+        traces: list[StepTrace] = []
+        status, stop_reason = "ok", None
+        for step in self.steps:
+            try:
+                output, trace = step.run(
+                    client, ctx, inputs, run_vars, params=_step_params(params, step.name)
+                )
+            except Exception as exc:
+                traces.append(
+                    StepTrace(
+                        step=step.name, model=step.model, error=f"{type(exc).__name__}: {exc}"
+                    )
+                )
+                status, stop_reason = "error", "api_error"
+                break
+            trace.cache_warning = self._cache_warning(step, trace, warm)
+            traces.append(trace)
+            if output is None:
+                status = "error"
+                stop_reason = "schema_error" if trace.schema_valid is False else "step_error"
+                break
+            ctx[step.name] = output
+            reason = self.stop_if(ctx) if self.stop_if else None
+            if reason:
+                status = reason if reason in ("need_info", "unsupported") else "error"
+                stop_reason = reason
+                break
+        usage = TokenUsage()
+        for t in traces:
+            usage = TokenUsage(
+                usage.input_tokens + t.usage.input_tokens,
+                usage.output_tokens + t.usage.output_tokens,
+                usage.cache_creation_input_tokens + t.usage.cache_creation_input_tokens,
+                usage.cache_read_input_tokens + t.usage.cache_read_input_tokens,
+            )
+        return ChainResult(
+            request_id=uuid.uuid4().hex,
+            status=status,
+            stop_reason=stop_reason,
+            ctx=ctx,
+            traces=traces,
+            total_usage=usage,
+            total_latency_ms=sum(t.latency_ms for t in traces),
+            total_cost_usd=_sum_costs([t.cost_usd for t in traces]),
+        )

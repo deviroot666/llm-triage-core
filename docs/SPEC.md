@@ -210,8 +210,10 @@ class ToolStep:           # Function calling: 모델이 tool 선택 → 앱 실�
 class Chain:
     steps: list[LLMStep | ToolStep]
     stop_if: Callable[[dict], str | None] | None   # 각 Step 후 호출, 사유 반환 시 중단
-    def run(inputs, run_vars, state=None) -> ChainResult
+    def run(client, inputs, run_vars, params=None, *, warm=False, initial_ctx=None) -> ChainResult  # state는 Phase 3에서 service가 initial_ctx로 주입
 ```
+- `stop_if(ctx)`가 반환한 사유가 `need_info`/`unsupported`면 그대로 ChainResult.status가 되고, 그 외 사유는 `error`. Step 실패는 stop_reason `schema_error`/`step_error`, API 예외는 `api_error`
+- ToolStep에서 `is_error`인 tool 결과는 `calls`에만 남기고 `facts`에는 넣지 않는다
 - `stop_if` 위치는 주제 repo가 결정. 조회로 누락값을 채울 수 있는 도메인이면 lookup Step 이후에 판정한다
 - `structured_mode="prompt_json"`: format 없이 프롬프트로 JSON 요청 → 앱에서 파싱 (강의 "Prompt JSON vs Structured Outputs" 비교 Run용)
 - pydantic 검증 실패 → 에러를 붙여 1회 재요청 → 그래도 실패면 `schema_valid=False`, Step 실패
