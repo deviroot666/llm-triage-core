@@ -57,7 +57,7 @@
 
 ## 2. 기술 스택
 
-- Python 3.13, Windows 10 → `pathlib`, `encoding="utf-8"` 명시
+- Python 3.13 이상 (사용자 로컬: 3.14.10), Windows 10 → `pathlib`, `encoding="utf-8"` 명시
 - 의존성: `anthropic`, `pydantic>=2`, `jinja2`, `pyyaml`, `openpyxl`, `fastapi`, `uvicorn`, `httpx`, `streamlit`, `python-dotenv`
 - 개발: `pytest`, `pytest-asyncio`, `ruff`
 - 버전은 설치 시점 최신 안정판, `pyproject.toml`에 하한만
