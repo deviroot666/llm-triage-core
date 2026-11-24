@@ -14,7 +14,7 @@ import yaml
 EXCLUDED_KEYS = frozenset(
     {"run_id", "parent", "changed", "description", "concurrency", "repeats"}
     | {"changed_actual", "warnings", "date", "core_version", "git_commit", "prompt_hashes"}
-    | {"dataset_hash", "limit", "allow_multi"}
+    | {"dataset_hash", "limit", "allow_multi", "llm_backend"}
 )
 
 
@@ -90,6 +90,17 @@ def check_comparable(parent_record: dict, dataset_hash: str) -> None:
         )
 
 
+def check_same_backend(parent_record: dict, backend: str) -> None:
+    """Refuse to compare Runs made through different LLM backends (API vs Claude Code CLI):
+    the CLI adds its own base prompt and thinking, so the numbers are not comparable."""
+    parent_backend = parent_record.get("llm_backend")
+    if parent_backend and parent_backend != backend:
+        raise RunConfigError(
+            f"parent {parent_record.get('run_id')} ran on backend {parent_backend!r}, this run on "
+            f"{backend!r}; runs from different backends are not comparable"
+        )
+
+
 def _git_commit() -> str | None:
     try:
         out = subprocess.run(
@@ -116,6 +127,7 @@ def build_run_record(
     dataset_hash: str,
     limit: int | None = None,
     allow_multi: bool = False,
+    llm_backend: str | None = None,
 ) -> dict:
     """What config.yaml holds: the used config plus provenance (SPEC §7.8)."""
     return {
@@ -129,6 +141,7 @@ def build_run_record(
         "dataset_hash": dataset_hash,
         "limit": limit,
         "allow_multi": allow_multi,
+        "llm_backend": llm_backend,
     }
 
 

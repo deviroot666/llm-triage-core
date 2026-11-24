@@ -1,5 +1,14 @@
 # HISTORY
 
+## 2026-11-24 — Claude Code CLI 백엔드 (API 키·크레딧 없이 실제 모델로 실행)
+- 배경: 제출 마감이 목요일인데 Max 크레딧은 약 11/27부터 연결 가능하고, 사용자가 API 비용을 쓰고 싶지 않다고 해서 `claude` CLI(구독 로그인) 경로를 사용자 승인으로 추가
+- 한 일: `llm/cli_client.py`(`ClaudeCliClient`: `claude -p` 헤드리스, 구조화 출력 `--json-schema`, tool 호출 흉내, 재시도·한도·출력 상한 처리, API 키 환경변수 제거), `config`의 `TRIAGE_LLM_BACKEND`, `create_client` 분기, Run 기록 `llm_backend`와 백엔드 불일치 Run 거부, History "백엔드" 열, SPEC §3.1, README, 단위 21개·통합 4개 테스트, 실제 CLI 스모크 `tests/live/test_live_cli.py`
+- 실제 CLI로 확인: 평문·`Score` 스키마 구조화(정수 enum 포함 검증 통과)·tool 흉내(올바른 도구와 인자) 호출, game 체인 3케이스 end-to-end(분류·추출·도구 사용 모두 정답, 3케이스 76초, 정가 환산 $0.0144). 5시간 한도는 3케이스(약 18번 호출)로 15%→15%라 1% 미만(정수 단위 측정)
+- 발견: 모델이 구조화 출력 전에 사고 토큰을 500~900개 쓰고 끌 수 없음(4가지 방법 시도) → 출력 상한이 부족하면 정상 응답도 실패. 상한에 +3000 여유를 두고, 한도 초과는 재시도하지 않고 `stop_reason=max_tokens`로 반환(처음 구현에서 이 오류를 3번 재시도해 한도를 낭비했음)
+- 한계: `cache_control`·`effort` 지정 불가, tool 호출은 JSON 흉내, 비용은 정가 환산값, 호출당 수 초, 이 대화와 같은 구독 한도 사용
+- 확인: `pytest -q` 217 passed(+7 live deselected), `ruff check .` 통과
+- 다음 할 일: game repo 문서·measure_prefix 정리, 사람 검수 후 Run-01을 CLI 백엔드로 `--limit` 확대 측정
+
 ## 2026-11-24 — Phase 6 준비 (live 테스트·README, 실행 전)
 - 한 일: `tests/live/test_live.py`(Haiku 호출·비용, 정수 enum 포함 `output_config.format`, `count_tokens`, 같은 prefix 2회 호출의 cache read), README 전면 작성(설치·태그 고정·private repo 인증, API 키/Fake/`ANTHROPIC_BASE_URL` 주의, CLI, 캐시 최소 길이 512 tokens·TTL 5분, pricing 출처, 한계)
 - 확인: `pytest -q` 192 passed + 4 deselected(live), `pytest -m live`는 키 없이 4개 모두 skip(API 호출 없음). 캐시 최소 길이와 가격은 공식 문서·검색 요약으로 확인(문서는 일부만 읽음)

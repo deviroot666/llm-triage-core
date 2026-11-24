@@ -14,6 +14,7 @@ from triage_core.eval.runlog import (
     build_run_record,
     check_comparable,
     check_one_variable,
+    check_same_backend,
     load_run_record,
 )
 from triage_core.pipeline import ChainResult, static_prompt_hash
@@ -129,8 +130,10 @@ def run_eval(
     run_id = config["run_id"]
     parent = load_run_record(runs_dir, config["parent"]) if config.get("parent") else None
     changed_actual, warnings = check_one_variable(parent, config, allow_multi=allow_multi)
+    backend = getattr(client, "backend_name", type(client).__name__)
     if parent is not None:
         check_comparable(parent, dataset_hash)
+        check_same_backend(parent, backend)
 
     run_vars = dict(config.get("prompt_variant") or {})
     chain = chain_factory(run_vars, config.get("models"))
@@ -148,6 +151,7 @@ def run_eval(
             dataset_hash=dataset_hash,
             limit=limit,
             allow_multi=allow_multi,
+            llm_backend=backend,
         )
     )
 

@@ -14,23 +14,35 @@ class MissingApiKeyError(RuntimeError):
     """ANTHROPIC_API_KEY is not set and fake mode is off."""
 
 
+BACKENDS = ("api", "claude-cli")
+
+
 @dataclass(frozen=True)
 class Settings:
     api_key: str | None
     fake_llm: bool
+    backend: str = "api"  # "claude-cli": Claude Code CLI with the plan login, no API key
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
-    """Load .env and environment. Key is required unless TRIAGE_FAKE_LLM=1."""
+    """Load .env and environment.
+
+    An API key is required unless TRIAGE_FAKE_LLM=1 or TRIAGE_LLM_BACKEND=claude-cli (the Claude
+    Code CLI logs in with the user's plan; any key in the environment is then never used).
+    """
     load_dotenv(env_file if env_file is not None else Path(".env"), override=False)
     fake = os.environ.get("TRIAGE_FAKE_LLM", "") == "1"
+    backend = os.environ.get("TRIAGE_LLM_BACKEND", "api").strip() or "api"
+    if backend not in BACKENDS:
+        raise ValueError(f"TRIAGE_LLM_BACKEND must be one of {BACKENDS}, got {backend!r}")
     key = os.environ.get("ANTHROPIC_API_KEY") or None
-    if key is None and not fake:
+    if key is None and not fake and backend == "api":
         raise MissingApiKeyError(
-            "ANTHROPIC_API_KEY is not set. Put it in .env (see .env.example) "
+            "ANTHROPIC_API_KEY is not set. Put it in .env (see .env.example), "
+            "set TRIAGE_LLM_BACKEND=claude-cli to use the Claude Code CLI, "
             "or set TRIAGE_FAKE_LLM=1 to run without the API."
         )
-    return Settings(api_key=key, fake_llm=fake)
+    return Settings(api_key=key, fake_llm=fake, backend=backend)
 
 
 def _read_yaml(path: Path) -> dict:

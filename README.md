@@ -26,6 +26,20 @@ private repo면 pip의 git 설치에 GitHub 인증(토큰 또는 SSH)이 필요�
 - `ANTHROPIC_BASE_URL`이 환경에 있으면 SDK가 그 주소로 보낸다. 기본 주소(`https://api.anthropic.com`)인지 확인하고 쓴다.
 - `TRIAGE_FAKE_LLM=1`이면 API 없이 동작한다. core의 Fake 응답은 스키마 stub이라 점수는 의미 없고 배선 확인용이다.
 
+## Claude Code CLI 백엔드 (API 키 없이, 구독 로그인)
+
+API 키나 크레딧이 없을 때 쓰는 대체 경로다. `claude` CLI(Claude Code)로 로그인된 상태여야 한다.
+
+```powershell
+$env:TRIAGE_LLM_BACKEND = "claude-cli"
+triage-eval run configs/runs/Run-01.yaml --limit 5
+```
+
+- API 키가 환경에 있어도 이 경로는 **키를 쓰지 않는다**(자식 프로세스에서 제거). 사용량은 구독 한도에서 차감된다.
+- 한계와 동작은 [SPEC §3.1](docs/SPEC.md)을 본다. 요약: `cache_control`·`effort` 지정 불가, tool 호출은 JSON으로 흉내, 모델의 사고 토큰이 출력에 포함, 비용은 정가 환산값(실제 청구 아님), 호출당 수 초.
+- Run 기록에 `llm_backend: claude-cli`가 남고, 다른 백엔드의 Run과는 비교할 수 없다(parent가 다르면 거부).
+- 실제 CLI 스모크 테스트: `$env:TRIAGE_LLM_BACKEND="claude-cli"; pytest -m live tests/live/test_live_cli.py`
+
 ## CLI
 
 현재 디렉터리의 `triage.yaml` 기준. 계약은 SPEC §5.10.

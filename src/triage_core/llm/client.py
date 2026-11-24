@@ -105,6 +105,8 @@ class _CountTokensMixin:
 class LLMClient(_CountTokensMixin):
     """Sync Claude client: model aliases, retries, usage/cost/latency recording."""
 
+    backend_name = "api"
+
     def __init__(self, sdk=None, *, api_key=None, models=None, pricing=None, sleep=time.sleep):
         self._sdk = sdk if sdk is not None else anthropic.Anthropic(api_key=api_key)
         self.models = models if models is not None else load_models()
@@ -171,6 +173,8 @@ def _stub_from_schema(schema: dict) -> Any:
 class FakeLLMClient:
     """Scripted client for tests/offline use. No script -> stub built from the output schema."""
 
+    backend_name = "fake"
+
     def __init__(self, script=None, *, models=None):
         self.script = list(script) if script is not None else None
         self.models = models if models is not None else load_models()
@@ -236,7 +240,12 @@ class FakeLLMClient:
 
 
 def create_client(settings: Settings, *, models=None, pricing=None):
-    """Return FakeLLMClient in fake mode, else a real LLMClient."""
+    """FakeLLMClient in fake mode, the Claude Code CLI client for backend "claude-cli",
+    else the Messages API client."""
     if settings.fake_llm:
         return FakeLLMClient(models=models)
+    if settings.backend == "claude-cli":
+        from triage_core.llm.cli_client import ClaudeCliClient
+
+        return ClaudeCliClient(models=models, pricing=pricing)
     return LLMClient(api_key=settings.api_key, models=models, pricing=pricing)

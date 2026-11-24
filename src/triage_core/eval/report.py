@@ -84,7 +84,7 @@ def history_table(runs: list[dict]) -> tuple[list[str], list[list[Any]], dict[st
     """History rows: header, rows, and a number format per header name."""
     tasks = _tasks(runs)
     by_id = {r["id"]: r for r in runs}
-    header = ["Run ID", "날짜", "모델", "Prompt 버전"]
+    header = ["Run ID", "날짜", "모델", "Prompt 버전", "백엔드"]
     header += [f"{t}.{_primary_name(runs, t)}" for t in tasks]
     custom = _custom_keys(runs)  # domain metrics from triage.yaml `custom_metrics`
     header += custom
@@ -102,6 +102,7 @@ def history_table(runs: list[dict]) -> tuple[list[str], list[list[Any]], dict[st
             rec.get("date"),
             _models_text(rec),
             rec.get("prompt_version"),
+            rec.get("llm_backend"),
         ]
         row += [_primary(run, t).get("mean") for t in tasks]
         row += [_metric(run, key) for key in custom]

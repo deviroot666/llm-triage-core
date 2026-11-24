@@ -84,6 +84,23 @@
 - `output_config.format`과 `tools`를 한 호출에 같이 쓸 수 있는지는 확인 전까지 **같이 쓰지 않는다** (§5.7 Step 분리 구조로 회피)
 - 확인하지 못한 항목은 코드에 `# UNVERIFIED:` 주석 + 사용자 보고
 
+### 3.1 LLM 백엔드 (3종)
+`create_client(settings)`가 환경변수로 고른다. 모두 같은 `create()` 계약(`LLMResult`)을 따른다.
+
+| 백엔드 | 선택 | 인증 | 비고 |
+|---|---|---|---|
+| Messages API | 기본 | `ANTHROPIC_API_KEY` | `cache_control`·`effort`·네이티브 tool_use 사용. 정식 경로 |
+| Claude Code CLI | `TRIAGE_LLM_BACKEND=claude-cli` | 구독 로그인(키 불필요) | 아래 한계 참고. 사용자 승인으로 추가한 대체 경로 |
+| Fake | `TRIAGE_FAKE_LLM=1` | 없음 | 항상 우선. 스키마 stub |
+
+`claude-cli` 백엔드(`llm/cli_client.py`)는 요청마다 `claude -p`를 빈 작업 폴더에서 `--safe-mode`·`--tools ""`로 실행한다.
+- 구조화 출력은 `--json-schema`의 `structured_output`, 시스템 프롬프트는 `--system-prompt-file`, 사용자 메시지는 stdin으로 넘긴다. `--bare`는 API 키만 받으므로 쓰지 않는다.
+- **tool 호출은 흉내**: 모델이 `{tool_calls, final_text}` JSON을 답하면 클라이언트가 `tool_use` 블록으로 바꾸고, 도구 실행·결과 전달은 앱(ToolStep)이 그대로 한다. `tools`와 `output_format`을 한 호출에 같이 쓰지 않는 규칙(§3)은 동일.
+- **할 수 없는 것**: `cache_control` 위치 지정(CLI가 자체 캐시를 쓰고 기본 프롬프트 약 1k tokens를 더함), `stop_sequences`, 토큰 정확 계수(`count_tokens`는 글자 수 추정). 모델이 구조화 출력 전에 **사고(thinking) 토큰**을 쓰고(약 500~900) 끌 수 없어서, 출력 상한은 `max_tokens + 3000`으로 전달한다.
+- `cost_usd`는 보고된 토큰의 **API 정가 환산값**(실제 청구 아님). 한도를 넘으면 `CliUsageLimitError`, 출력 상한 초과는 `stop_reason="max_tokens"`(재시도 없음).
+- 자식 프로세스 환경에서 `ANTHROPIC_API_KEY`·`ANTHROPIC_AUTH_TOKEN`을 **제거**해, 키가 설정돼 있어도 이 경로로는 과금되지 않는다.
+- Run 기록(`config.yaml`)에 `llm_backend`를 남기고, **parent와 백엔드가 다르면 Run을 거부**한다(CLI는 기본 프롬프트·사고가 달라 비교 불가). History 시트에 "백엔드" 열이 있다.
+
 ---
 
 ## 4. 디렉터리 구조
