@@ -18,10 +18,10 @@
 - [x] 상태 관리 (Phase 3) — Fake 기준 검증. 실제 모델의 확정 상태 활용은 Phase 6 live에서 확인
 - [x] Prefix cache 고려 배치 + 캐시 토큰 로깅 (Phase 2) — 배치·경고 규칙까지 확인. 실제 cache hit는 Phase 6 live에서 확인
 - [x] 여러 LLM 태스크 조합 (Phase 2)
-- [ ] 입력·정답 평가셋과 지표 (Phase 4)
-- [ ] Python 자동 채점, CSV·Excel (Phase 4)
-- [ ] 품질·응답시간·비용 비교 (Phase 4)
-- [ ] Baseline 후 한 변수씩 개선 (Phase 4)
+- [x] 입력·정답 평가셋과 지표 (Phase 4) — toy 12건 기준. 실제 정답 라벨은 주제 repo G4에서 작성·검수
+- [x] Python 자동 채점, CSV·Excel (Phase 4) — openpyxl로 확인, Excel 앱에서는 미확인
+- [x] 품질·응답시간·비용 비교 (Phase 4) — Fake가 만든 값. 실제 비교는 live Run 필요, pricing 단가는 강의자료 값(미검증)
+- [x] Baseline 후 한 변수씩 개선 (Phase 4) — 규칙 강제 메커니즘까지 확인. 실제 baseline→개선 Run은 주제 repo G6에서
 
 ## Phase 0 — 초기화
 - [x] 계획 승인

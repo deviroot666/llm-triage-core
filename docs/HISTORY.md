@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — 평가 관련 필수 조건 4개 체크
+- 한 일: 근거 보고 후 사용자 승인을 받아 CHECKLIST의 평가 관련 필수 조건 4개를 체크(줄마다 한계 병기)
+- 결정: 한계 문구 — toy 12건 기준 / openpyxl 확인(Excel 앱 미확인) / Fake 값·pricing 미검증 / 규칙 메커니즘만(실제 Run은 G6). 필수 조건 13개 모두 체크 완료
+- 확인: 코드 변경 없음(문서만). 직전 `pytest -q` 177 passed
+- 다음 할 일: Phase 5 (Plan mode로 계획 먼저). SPEC과 달라진 점(avg_tool_calls, step_error·`<field>_off_by_n`, CSV BOM) 처리 결정 대기
+
 ## 2026-11-24 — Phase 4c 완료 (Phase 4 끝)
 - 한 일: `eval/report.py`(`build_report`: `history.csv` + `eval_results.xlsx` — History·ModelCompare·PerCase_<run>·Failures_<run>), toy 데이터(`data/cases.jsonl` dev 2 + test 10, `eval_spec.yaml`, `configs/runs/Run-01~03.yaml`), end-to-end 테스트 8개. `ToyResponder`에 모델별 비용 옵션 추가(tests 전용)
 - 결정: History는 Δ(parent 대비)와 노이즈 판정(parent std 이내)을 열로 포함, ModelCompare는 `changed_actual == ["models"]`인 쌍만. 숫자 셀 유지, % 서식(primary·Δ), 첫 행 고정, 열 너비 자동. CSV는 utf-8-sig(Excel 한글). toy test 10건 중 T-009·T-010은 실패 보고 경로를 검증하려고 일부러 틀리게 라벨링(wrong_label, priority_off_by_n)

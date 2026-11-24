@@ -4,7 +4,7 @@
 - 없음. Phase 4(4a·4b·4c) 구현 완료. 177 passed, ruff 통과
 
 ## 다음 할 일
-- 필수 조건 평가 관련 4개(평가셋·지표 / 자동 채점·CSV·Excel / 품질·응답시간·비용 비교 / Baseline 후 한 변수씩): 근거 보고 → 사용자 승인 후 CHECKLIST 체크 (아직 안 함)
+- (완료) 필수 조건 13개 체크 모두 승인·체크됨(평가 관련 4개 포함, 한계 문구 병기). 실제 검증은 Phase 6 live와 주제 repo G4·G6에서
 - Phase 5 (Plan mode로 계획 먼저): CLI(`triage-eval run|report`, `triage-serve` 127.0.0.1) + `project.py`(triage.yaml 로딩, `create_app(project)` 연결) + 주제 repo 1개(`game-report-triage`)
 - Phase 6: live 테스트, README(정적 prefix 길이·캐시 최소 길이·pricing 출처), `v0.1.0` 태그(승인 후)
 
