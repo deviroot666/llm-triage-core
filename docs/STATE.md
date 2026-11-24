@@ -4,7 +4,7 @@
 - 없음. Phase 2(2a+2b) 완료. 99 passed, ruff 통과
 
 ## 다음 할 일
-- 사용자: CHECKLIST 필수 조건 근거 표 검토 후 체크 승인
+- (완료) 필수 조건 13개 체크 승인됨. 남은 5개: 상태 관리(Phase 3), 평가 관련 4개(Phase 4)
 - Phase 3 (Plan mode로 계획 먼저): state(RequestState+SQLite), service(AnalyzeService: analyze/supplement/get, initial_ctx 주입), api(FastAPI 3개 엔드포인트, 127.0.0.1). 완료: TestClient로 analyze → need_info → supplement → ok
 - Phase 4: eval(dataset·graders·failures·runner·metrics·runlog·report). runner는 to_thread+semaphore, warm-up 1건 먼저. 1-변수는 그룹 단위. xlsx 4시트
 - Phase 5: CLI + 주제 repo 1개(체인·app.py·cases·Run-01)
