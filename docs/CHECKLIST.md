@@ -15,7 +15,7 @@
 - [x] Structured Outputs (JSON Schema) (Phase 1~2)
 - [x] Function calling (Phase 2)
 - [x] Context 선별·위치 배치 (Phase 2)
-- [ ] 상태 관리 (Phase 3)
+- [x] 상태 관리 (Phase 3) — Fake 기준 검증. 실제 모델의 확정 상태 활용은 Phase 6 live에서 확인
 - [x] Prefix cache 고려 배치 + 캐시 토큰 로깅 (Phase 2) — 배치·경고 규칙까지 확인. 실제 cache hit는 Phase 6 live에서 확인
 - [x] 여러 LLM 태스크 조합 (Phase 2)
 - [ ] 입력·정답 평가셋과 지표 (Phase 4)
