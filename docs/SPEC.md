@@ -57,7 +57,7 @@
 
 ## 2. 기술 스택
 
-- Python 3.13 이상 (사용자 로컬: 3.14.10), Windows 10 → `pathlib`, `encoding="utf-8"` 명시
+- Python 3.13 이상 (사용자 로컬: 3.14.10), Windows 11 → `pathlib`, `encoding="utf-8"` 명시
 - 의존성: `anthropic`, `pydantic>=2`, `jinja2`, `pyyaml`, `openpyxl`, `fastapi`, `uvicorn`, `httpx`, `streamlit`, `python-dotenv`
 - 개발: `pytest`, `pytest-asyncio`, `ruff`
 - 버전은 설치 시점 최신 안정판, `pyproject.toml`에 하한만
@@ -96,7 +96,7 @@ llm-triage-core/
 ├─ pyproject.toml  README.md  .env.example  .gitignore
 ├─ src/triage_core/
 │  ├─ config.py                   # Settings, models.yaml, pricing.yaml
-│  ├─ llm/client.py               # LLMClient(sync/async) + FakeLLMClient
+│  ├─ llm/client.py               # LLMClient(sync) + FakeLLMClient
 │  ├─ prompts.py                  # PromptTemplate, 섹션 lint
 │  ├─ schemas.py                  # BaseExtraction, with_reasoning, to_api_schema
 │  ├─ tools.py                    # ToolRegistry, tool loop
@@ -105,10 +105,8 @@ llm-triage-core/
 │  ├─ service.py                  # AnalyzeService (백엔드 로직)
 │  ├─ api.py                      # FastAPI 앱 팩토리
 │  ├─ project.py                  # triage.yaml 로딩
-│  ├─ eval/{dataset,generate,graders,failures,runner,metrics,runlog,report}.py
-│  ├─ web/components.py           # Streamlit 공통 컴포넌트 + API client
+│  ├─ eval/{dataset,graders,failures,runner,metrics,runlog,report}.py
 │  ├─ cli.py
-│  └─ template/                   # 주제 repo 골격
 ├─ examples/toy_domain/
 └─ tests/
 ```
@@ -133,7 +131,7 @@ llm-triage-core/
 - 비용 계산: 프롬프트 총 토큰(input + cache_write + cache_read)으로 tier 선택 → 4종 토큰 × 단가 합산. 모델이 pricing에 없으면 `None` (0 금지)
 
 ### 5.2 `llm/client.py`
-- `create(model, system_blocks, messages, *, tools=None, tool_choice=None, output_format=None, params) -> LLMResult` (sync + async)
+- `create(model, system_blocks, messages, *, tools=None, tool_choice=None, output_format=None, params) -> LLMResult` (sync 전용. 병렬은 runner가 담당, §7.7)
 - `LLMResult`: `content_blocks`, `text`, `parsed_json`(format 사용 시), `stop_reason`, `usage`(input / output / cache_creation_input / cache_read_input), `latency_ms`, `cost_usd`, `model`, `retries`
 - 재시도: 429/529/네트워크 오류 지수 백오프 최대 4회
 - `stop_reason`이 정상 종료가 아니면(`max_tokens`, 거절 등) 결과에 표시 — 강의: "거절·중단·내용 오류는 별도 처리"
@@ -175,7 +173,9 @@ llm-triage-core/
 ```
 - 동적 값(입력, 조회 결과, 시각, request_id)은 절대 system에 넣지 않는다
 - "중간에 놓인 근거는 놓치기 쉽다" → 가장 중요한 규칙은 system 앞부분, 현재 입력은 끝
-- 캐시 hit 확인: 응답 usage의 `cache_creation_input_tokens`/`cache_read_input_tokens` 기록. 같은 Step 2번째 호출부터 read가 0이면 경고 로그 (최소 길이 미달 또는 prefix 변경 의심)
+- 캐시 hit 확인: 응답 usage의 cache_creation_input_tokens/cache_read_input_tokens 기록.
+  - 정적 prefix 길이: Phase 1에서 count_tokens로 Step별 측정해 README에 기록. 모델별 최소 캐시 길이 미달이면 "캐시 미적용"으로 표시 (# UNVERIFIED: 최소 길이)
+  - 경고 조건: warm-up(§7.7) 이후 호출에서 read가 0이면 경고. warm-up 이전·최소 길이 미달 Step은 경고 제외
 
 ### 5.7 `pipeline.py`
 Step 두 종류로 분리 (Structured Outputs와 Function calling을 한 호출에 섞지 않음):
@@ -204,13 +204,14 @@ class ToolStep:           # Function calling: 모델이 tool 선택 → 앱 실�
     max_tool_rounds: int = 3
     context_selector: ... = None
     # 출력: ctx[name] = {"calls": [{tool, args, result, is_error}], "facts": [...]}
+    # facts는 앱이 tool_result 원본에서 생성한다 (tool명·args·result). 모델 텍스트로 facts를 만들지 않는다
 
 class Chain:
     steps: list[LLMStep | ToolStep]
     stop_if: Callable[[dict], str | None] | None   # 각 Step 후 호출, 사유 반환 시 중단
     def run(inputs, run_vars, state=None) -> ChainResult
-    async def arun(...)
 ```
+- `stop_if` 위치는 주제 repo가 결정. 조회로 누락값을 채울 수 있는 도메인이면 lookup Step 이후에 판정한다
 - `structured_mode="prompt_json"`: format 없이 프롬프트로 JSON 요청 → 앱에서 파싱 (강의 "Prompt JSON vs Structured Outputs" 비교 Run용)
 - pydantic 검증 실패 → 에러를 붙여 1회 재요청 → 그래도 실패면 `schema_valid=False`, Step 실패
 - `run_vars` (Run config `prompt_variant`): `fewshot`(0 또는 N), `cot`, `rubric`, `context`(`full`/`selected`), `reminder`, `structured_mode`
@@ -229,8 +230,8 @@ class Chain:
   - `POST /analyze` → `{request_id, status, result, traces_summary}`
   - `POST /requests/{request_id}/supplement`
   - `GET /requests/{request_id}`
-  - `GET /requests?status=ok&sort=<ctx path>&order=desc&limit=50` — 검토 큐용 목록. 정렬 기본값은 `triage.yaml`의 `queue_sort`(예: `score.priority_score`)
 - 요청 로그: `logs/requests.jsonl`, 모든 줄에 `request_id`
+- triage-serve 기본 바인딩 127.0.0.1 (인증 없음, v0.1은 로컬 전용)
 
 ### 5.10 `project.py` — 주제 repo 연결 계약 (`triage.yaml`)
 ```yaml
@@ -242,14 +243,14 @@ dataset_version: eval-v1
 runs_dir: runs
 configs_dir: configs/runs
 report_dir: reports
-queue_sort: score.priority_score            # GET /requests 기본 정렬 (desc)
 custom_metrics: domain.metrics:compute       # (선택) (results: list[dict]) -> dict[str, float]
 default_run_vars: {fewshot: 3, cot: true, rubric: v1, context: selected, reminder: false, structured_mode: native}
 ```
 
 ---
 
-## 6. 웹 (`web/components.py`)
+## 6. 웹 (주제 repo app.py)
+v0.1은 core에 web 모듈을 두지 않는다. 아래 화면 요구사항은 주제 repo의 app.py에 직접 구현한다.
 - Streamlit 화면은 FastAPI를 `httpx`로 호출 (UI ↔ 백엔드 분리). `BACKEND_URL` 환경변수
 - 화면 흐름 (강의): **요청 입력 → 처리 중 → 결과 확인 → (누락 시) ID 추가해 다시 분석**
 - 컴포넌트:
@@ -275,10 +276,8 @@ default_run_vars: {fewshot: 3, cot: true, rubric: v1, context: selected, reminde
 - `expected.status != "ok"`인 케이스는 status만 채점
 - 데이터셋 파일 sha256을 Run마다 기록. parent와 해시가 다르면 비교 거부 (강의: 같은 평가셋으로 비교)
 
-### 7.2 `eval/generate.py` — Haiku로 평가 데이터 생성 (강의 5장)
-- 입력: `data/seeds.jsonl` (시나리오 설명 + 정답 라벨 + 문체 지시)
-- Haiku가 시나리오별 입력 문장(`report_text`)을 N개 생성 → `label_status: unreviewed`로 출력
-- 정답 라벨은 seed에서 복사 (모델이 라벨을 만들지 않음). 사람 검수 후 `reviewed`로 변경
+### 7.2 (v0.2로 연기) 평가 데이터 생성
+v0.1은 cases.jsonl을 직접 작성(label_status: reviewed)
 
 ### 7.3 채점 명세 `eval_spec.yaml` — **태스크별** (과제 제출물 "태스크별 평가 결과")
 ```yaml
@@ -305,7 +304,7 @@ tasks:
     primary: priority.within_1
     fields:
       evidence: {grader: ordinal, path: score.evidence_score, order: [0, 1, 2], tolerance: 0}
-      priority: {grader: ordinal, path: score.priority, order: [P4, P3, P2, P1], tolerance: 1}
+      priority: {grader: ordinal, path: score.priority, order: [P4, P3, P2, P1], tolerance: 1}   # exact도 함께 보고
 ```
 
 ### 7.4 `graders.py` (순수 함수, 단위 테스트 필수)
@@ -333,13 +332,16 @@ dataset: {split: test}
 concurrency: 8
 repeats: 1
 ```
-- parent 대비 leaf 키 변경이 2개 이상이면 실행 거부 (`--allow-multi`로만 허용, 리포트에 경고). 비교 제외: `run_id, parent, changed, description, concurrency, repeats`
+- parent 대비 변경 그룹이 2개 이상이면 실행 거부 (`--allow-multi`로만 허용, 리포트에 경고).
+  변경 그룹 단위: models, params.max_tokens, params.effort, prompt_version, prompt_variant의 각 키, dataset. 같은 그룹 안의 여러 leaf 변경은 1개로 센다 (예: models 3개 Step 동시 변경 = 1)
+  비교 제외: `run_id, parent, changed, description, concurrency, repeats`
 - 실제 diff를 `changed_actual`로 기록, `changed`와 다르면 경고
 - `temperature`가 없으므로 baseline은 `repeats: 2` 이상 권장 → 지표 평균±표준편차. Run 간 차이가 표준편차 이내면 리포트에 "노이즈 범위" 표시
 
 ### 7.7 `runner.py`
-- asyncio + semaphore. 케이스 예외는 `status=error`로 기록하고 계속
-- 케이스 완료마다 jsonl append → `--resume`
+- `asyncio.to_thread` + semaphore로 sync client 병렬 실행. 케이스 예외는 `status=error`로 기록하고 계속
+- warm-up: 병렬 시작 전 첫 케이스 1건을 단독 실행해 Step별 캐시 생성 후 나머지 병렬 실행
+- 케이스 완료마다 jsonl append
 - `--limit N` 디버그 실행 (리포트에 표시)
 
 ### 7.8 `runlog.py` 출력
@@ -355,7 +357,7 @@ runs/Run-02/
 - 응답시간: **평균(s)**, p50, p95 (케이스 전체 + Step별)
 - 비용: **총비용($)**, 케이스당 평균, Step·모델별
 - 캐시: read 토큰 비율
-- tag별 분해, `repeats>1`이면 평균±표준편차
+- `repeats>1`이면 평균±표준편차
 - 도메인 추가 지표: `triage.yaml`의 `custom_metrics` 함수가 있으면 호출해 summary와 History 시트에 열로 추가 (core는 내용을 모름)
 
 ### 7.10 `report.py` → CSV + Excel
@@ -364,8 +366,6 @@ runs/Run-02/
 | 시트 | 내용 |
 |---|---|
 | History | **Run ID · 날짜 · 모델 · Prompt 버전 · 태스크별 primary 지표 · 평균 응답(s) · 총비용($) · 개선사항** (강의 표 형식) + parent 대비 Δ |
-| Task_<task> | 태스크별 Run 추이 + 세부 지표 |
-| Summary_<run> | 지정 Run 전체 지표 + tag별 |
 | PerCase_<run> | 케이스별 expected/predicted/pass·fail/실패유형/latency/cost |
 | Failures_<run> | 실패 케이스 + reasoning + 실패 유형 집계 |
 | ModelCompare | 모델만 바뀐 Run 쌍: 품질·평균 응답·총비용 비교 |
@@ -376,17 +376,15 @@ runs/Run-02/
 
 ## 8. CLI
 ```
-triage-eval run configs/runs/Run-02.yaml [--allow-multi] [--resume] [--limit N] [--allow-unreviewed]
+triage-eval run configs/runs/Run-02.yaml [--allow-multi] [--limit N] [--allow-unreviewed]
 triage-eval report [--runs Run-01,Run-02]
-triage-eval gen --seeds data/seeds.jsonl --n 5 --out data/generated.jsonl
-triage-serve [--port 8000]          # FastAPI (uvicorn)
-triage-init <dir> --name <repo>
+triage-serve [--port 8000]          # FastAPI (uvicorn), 127.0.0.1
 ```
 모든 명령은 현재 디렉터리의 `triage.yaml` 기준. `TRIAGE_FAKE_LLM=1`이면 API 호출 없이 동작.
 
 ---
 
-## 9. 주제 repo 템플릿 (`template/`)
+## 9. 주제 repo 구조 (v0.1은 수동 생성. template/·triage-init는 v0.2)
 ```
 <repo>/
 ├─ CLAUDE.md                    # core CLAUDE.md 규칙 + 도메인 TODO
@@ -402,20 +400,20 @@ triage-init <dir> --name <repo>
 ├─ runs/  reports/  logs/
 └─ app.py                       # Streamlit (components 사용, 백엔드 호출)
 ```
-도메인 파일은 `TODO:` 골격만 (게임 등 특정 내용 금지). `system.md`는 §5.3 표준 섹션 헤더 포함.
+`system.md`는 §5.3 표준 섹션 헤더 포함.
 
 ---
 
 ## 10. 테스트 (기본은 API 호출 없음)
 - 단위: prompts(StrictUndefined, lint, hash), schemas(with_reasoning 순서, to_api_schema), pricing(tier 선택, None 처리), tools(스키마 생성, 고정 순서, 예외 처리), graders 전체, failures, runlog(1-변수 검사, dataset hash 검사)
-- 통합(Fake): toy_domain 체인 — ToolStep 2회 왕복, 검증 실패 재시도, `stop_if` need_info 중단, 메시지 블록 순서와 `cache_control` 위치, supplement 재분석, FastAPI 3개 엔드포인트(TestClient), eval run → report 생성(시트 확인)
+- 통합(Fake): toy_domain 체인 — ToolStep 2회 왕복, facts가 tool_result 원본과 일치, 검증 실패 재시도, stop_if need_info 중단, 메시지 블록 순서와 cache_control 위치, supplement 재분석, FastAPI 3개 엔드포인트(TestClient), runner warm-up 순서, 1-변수 그룹 검사(models 3개 동시 변경 허용), eval run → report 생성(4개 시트 확인)
 - live(`@pytest.mark.live`, 기본 skip): Haiku 1회 + `output_config.format` 1회 + 같은 prefix 2회 호출로 cache read > 0 확인
 
 ---
 
 ## 11. 범위
-**v0.1 필수**: §3~§10 전부.
-**v0.1 제외**: stream, extended thinking, `triage-eval diff`, DB 추상화, 인증, 모바일 클라이언트, Claude 아티팩트 리포트(Excel·CSV 우선).
+v0.1 필수: §3, §5.1~§5.10, §6(주제 repo app.py), §7(7.2 제외), §8, §10. 주제 repo 1개 실동작.
+v0.1 제외(v0.2): async client/arun, eval/generate.py, template/·triage-init, core web 모듈, GET /requests 목록, --resume, Task_/Summary_ 시트, tag별 분해, stream, extended thinking, triage-eval diff, DB 추상화, 인증, 모바일 클라이언트.
 
 ---
 
@@ -428,8 +426,8 @@ triage-init <dir> --name <repo>
 | 1 | config(pricing 포함), LLMClient+Fake, prompts, schemas | `pytest -q tests/unit` 통과 |
 | 2 | tools, pipeline(LLMStep/ToolStep/Chain), Context 배치 | Fake 통합 테스트 통과 (블록 순서·cache_control·tool loop·재시도·stop_if) |
 | 3 | state, service, api | TestClient로 analyze → need_info → supplement → ok 흐름 통과 |
-| 4 | eval 전체 (dataset~report) + generate | toy 10건 Fake run → `runs/` + `reports/history.csv` + xlsx 시트 생성, 1-변수 거부 테스트 통과 |
-| 5 | web components, CLI, template, triage-init | `triage-init` 결과 폴더에서 Fake 모드 `triage-eval run`·`triage-serve` 동작 |
+| 4 | eval (dataset·graders·failures·runner·metrics·runlog·report) | toy 10건 Fake run → `runs/` + `reports/history.csv` + xlsx 4개 시트 생성, 1-변수 그룹 검사 테스트 통과 |
+| 5 | CLI + 주제 repo 1개 (도메인 체인·app.py·cases·Run-01) | 주제 repo에서 Fake 모드 `triage-eval run`·`triage-serve`·streamlit 동작 |
 | 6 | live smoke test, README | 사용자가 키 넣고 `pytest -m live` 실행해 캐시 hit 확인 → `v0.1.0` 태그 (사용자 승인 후) |
 
 ---

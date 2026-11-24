@@ -1,5 +1,10 @@
 # HISTORY
 
+## 2026-11-24 SPEC v0.1 범위 축소·결함 수정
+- 결함: 동시 실행 캐시 warm-up, 캐시 경고 조건, facts 생성 규칙, 1-변수 그룹 단위
+- 축소: async·generate·template·triage-init·core web·GET /requests·--resume·일부 시트 → v0.2
+- 기타: Windows 11, serve 127.0.0.1, priority exact 병행 보고
+
 ## 2026-11-24 — Phase 1 완료
 - 한 일: `usage.py`, `config.py`(+`defaults/models.yaml`, `pricing.yaml`), `schemas.py`, `prompts.py`, `llm/client.py`(LLMClient sync/async, FakeLLMClient, create_client), 단위 테스트 43개, `docs/OVERVIEW.md`
 - 결정: tier는 input+cache_write+cache_read 합으로 선택, 단가 없으면 None. `to_api_schema`는 $ref 인라인·title/default 제거·additionalProperties=false·전 필드 required(보수적, UNVERIFIED). 재시도는 429/529/연결 오류 최대 4회(1,2,4,8초). Fake는 스크립트 없으면 output schema로 stub 생성. 커밋 작성자는 repo 설정 없이 `-c`로 지정
