@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 6 준비 (live 테스트·README, 실행 전)
+- 한 일: `tests/live/test_live.py`(Haiku 호출·비용, 정수 enum 포함 `output_config.format`, `count_tokens`, 같은 prefix 2회 호출의 cache read), README 전면 작성(설치·태그 고정·private repo 인증, API 키/Fake/`ANTHROPIC_BASE_URL` 주의, CLI, 캐시 최소 길이 512 tokens·TTL 5분, pricing 출처, 한계)
+- 확인: `pytest -q` 192 passed + 4 deselected(live), `pytest -m live`는 키 없이 4개 모두 skip(API 호출 없음). 캐시 최소 길이와 가격은 공식 문서·검색 요약으로 확인(문서는 일부만 읽음)
+- 확인된 환경 사실: 이 컴퓨터에는 `ANTHROPIC_API_KEY`가 환경변수(프로세스·사용자·시스템)·`.env`·repo 어디에도 없음 → 지금까지 실제 API 호출 0회. `ANTHROPIC_BASE_URL`은 `https://api.anthropic.com`
+- 다음 할 일: 사용자 키로 live 실행(승인), 사람 검수, `v0.1.0` 태그(승인 후)
+
 ## 2026-11-24 — SPEC §5.9 갱신 (요청별 models)
 - 한 일: 사용자 승인으로 SPEC §5.9에 `analyze/supplement(..., model_overrides)`, `models` 요청 필드, `known_models` 422, `create_project_app`을 반영
 - 다음 할 일: 사람 검수(사용자, game cases) → Phase 6

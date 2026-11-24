@@ -6,7 +6,7 @@
 ## 다음 할 일
 - (사용자 지시: Phase 계획 승인 생략, 바로 진행. 필수 조건 체크·SPEC 이탈·태그·live/실제 Run은 승인 필요)
 - 사용자: game `data/cases.jsonl` 120건 사람 검수(label_status: reviewed) (SPEC 이탈 항목은 승인되어 SPEC에 반영 완료)
-- Phase 6: live 테스트, README(정적 prefix 길이·캐시 최소 길이·pricing 출처), `v0.1.0` 태그(승인 후)
+- Phase 6: live 테스트·README 작성 완료(키 없어 live는 **한 번도 실행 안 함**). 남은 것: 사용자가 키를 `.env`에 넣고 `pytest -m live` 실행 → cache read>0 확인 → `v0.1.0` 태그(승인 후)
 - 필수 조건 13개는 모두 체크됨(한계 문구 병기). 실제 검증은 Phase 6 live와 game G6에서
 
 ## 막힌 점
