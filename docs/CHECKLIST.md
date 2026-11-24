@@ -72,11 +72,11 @@
 - [x] 커밋, STATE/HISTORY
 
 ## Phase 5 — CLI + 주제 repo 1개
-- [ ] 계획 승인
-- [ ] CLI 엔트리포인트(triage-eval, triage-serve)
-- [ ] 주제 repo 1개 (도메인 체인·app.py·cases·Run-01)
-- [ ] Fake 모드 `triage-eval run` · `triage-serve` · streamlit 동작
-- [ ] 커밋, STATE/HISTORY
+- [x] 계획 승인 (사용자 지시로 계획 승인 절차 생략)
+- [x] CLI 엔트리포인트(triage-eval, triage-serve)
+- [x] 주제 repo 1개 (도메인 체인·app.py·cases·Run-01) — `../game-report-triage`. cases 120건은 label_status: unreviewed(사람 검수 대기)
+- [x] Fake 모드 `triage-eval run` · `triage-serve` · streamlit 동작 — 실제 서버·브라우저로 확인
+- [x] 커밋, STATE/HISTORY
 
 ## Phase 6 — live smoke, README
 - [ ] 계획 승인

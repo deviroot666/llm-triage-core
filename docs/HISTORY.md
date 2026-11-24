@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 5 완료 (core CLI + 주제 repo game-report-triage)
+- 한 일: core 5a(`project.py`·`cli.py`)에 이어 주제 repo G0~G5 구현(더미 DB·rules·tools·schemas·prompts·chain·cases 120건·few-shot·Streamlit·Run-01). 자세한 내용은 `../game-report-triage/docs/HISTORY.md`
+- core에서 game 작업 중 발견·수정한 것: ① supplement 재실행이 이전 step 출력을 step 이름 키로 넣어 stop_if를 오발(→ `previous`로 이동) ② Streamlit 모델 토글을 위한 요청별 `models` override
+- 확인: core `pytest -q` 192 passed, game 124 passed, 양쪽 `ruff check .` 통과. 실제 `triage-serve`(Fake)·`streamlit run`을 띄워 curl과 브라우저로 접수→결과→큐 확인
+- 남은 일: 사람 검수(사용자), SPEC 이탈 항목 결정(game STATE 참고), Phase 6(live 테스트·README·`v0.1.0` 태그는 승인 후)
+
 ## 2026-11-24 — 요청별 모델 override (SPEC §6 render_model_toggle 지원)
 - 한 일: `POST /analyze`·`/requests/{id}/supplement`에 선택 필드 `models`(step→alias), `AnalyzeService.analyze/supplement(…, model_overrides)`, `create_app(service, known_models=)`(모르는 alias는 422), `create_project_app`이 models.yaml의 alias만 허용. 테스트 4개 추가
 - 결정: 요청별 override는 서비스 기본 `model_overrides` 위에 병합되고 해당 요청에만 적용. SPEC §6이 화면의 Step별 haiku/sonnet 토글을 요구하는데 백엔드가 모델을 고정하고 있어 필요했던 변경(SPEC에 API 필드로 명시돼 있지 않음 → 보고 대상)

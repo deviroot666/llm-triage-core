@@ -1,11 +1,11 @@
 # STATE
 
 ## 지금 하는 일
-- Phase 5b 진행 중: 주제 repo `../game-report-triage`(G0~G4 완료, G5 진행). core는 192 passed, ruff 통과
+- Phase 5 완료(core CLI·project.py + 주제 repo `../game-report-triage` G0~G5). core 192 passed, game 124 passed, ruff 통과. 다음은 사람 검수 → Phase 6
 
 ## 다음 할 일
 - (사용자 지시: Phase 계획 승인 생략, 바로 진행. 필수 조건 체크·SPEC 이탈·태그·live/실제 Run은 승인 필요)
-- 5b 마무리: game G5(app.py, triage.yaml, eval_spec, Run-01) → Fake 모드 `triage-eval run`·`triage-serve`·streamlit 확인
+- 사용자: game `data/cases.jsonl` 120건 사람 검수(label_status: reviewed) + 아래 "보고·승인 대기" 이탈 항목 결정
 - Phase 6: live 테스트, README(정적 prefix 길이·캐시 최소 길이·pricing 출처), `v0.1.0` 태그(승인 후)
 - 필수 조건 13개는 모두 체크됨(한계 문구 병기). 실제 검증은 Phase 6 live와 game G6에서
 
