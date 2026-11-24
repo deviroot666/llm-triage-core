@@ -316,10 +316,10 @@ tasks:
 - `keywords`: 기대 키워드 포함 비율
 - `ordinal`: exact, within_tolerance, MAE
 - `answer_status`: need_info/unsupported를 positive로 precision·recall·F1, 혼동행렬
-- `tool_calls`: 기대 tool 집합 대비 precision·recall, 완전 일치율, 평균 tool 왕복 수
+- `tool_calls`: 기대 tool 집합 대비 precision·recall(micro), 완전 일치율, 평균 tool 호출 수(`avg_tool_calls`. 한 왕복에 tool을 여러 개 부를 수 있어 왕복 수가 아니라 호출 수를 센다)
 
 ### 7.5 `failures.py` — 실패 유형 자동 분류 (강의 Baseline STEP 4)
-`schema_error`, `wrong_label(expected→pred)`, `hallucinated_field`, `missed_need_info`, `false_need_info`, `missing_tool`, `extra_tool`, `priority_off_by_n`, `api_error` — 케이스별 태깅, Run별 유형 집계 → 다음 Run에서 바꿀 변수를 고르는 근거
+`schema_error`, `step_error`(tool 루프 초과·stop_if의 기타 사유), `wrong_label(expected→pred)`, `hallucinated_field`, `missed_need_info`, `false_need_info`, `missing_tool`, `extra_tool`, `<field>_off_by_n`(서수 필드마다. 예: `priority_off_by_n`, `evidence_off_by_n`), `api_error` — 케이스별 `{type, detail}`로 태깅, Run별 유형 집계 → 다음 Run에서 바꿀 변수를 고르는 근거
 
 ### 7.6 Run config `configs/runs/Run-XX.yaml`
 ```yaml
@@ -364,7 +364,7 @@ runs/Run-02/
 - 도메인 추가 지표: `triage.yaml`의 `custom_metrics` 함수가 있으면 호출해 summary와 History 시트에 열로 추가 (core는 내용을 모름)
 
 ### 7.10 `report.py` → CSV + Excel
-- `reports/history.csv` + `reports/eval_results.xlsx`
+- `reports/history.csv` + `reports/eval_results.xlsx`. CSV는 Excel에서 한글이 깨지지 않도록 BOM이 붙은 UTF-8(`utf-8-sig`)로 쓴다
 
 | 시트 | 내용 |
 |---|---|

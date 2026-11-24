@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — SPEC을 Phase 4 구현에 맞춤
+- 한 일: 사용자 승인으로 SPEC §7.4(`avg_tool_calls`=tool 호출 수), §7.5(`step_error` 추가, `<field>_off_by_n`, `{type, detail}`), §7.10(CSV utf-8-sig) 수정
+- 발견: SPEC §7.9의 "custom_metrics를 History 시트 열로 추가"가 `report.py`에 없음(summary.json에는 `custom.*`로 존재). 승인 범위 밖이라 수정하지 않고 STATE에 결정 대기로 기록
+- 확인: 문서만 변경(코드·테스트 변경 없음)
+- 다음 할 일: custom_metrics History 열 처리 결정 / Phase 5 (Plan mode로 계획 먼저)
+
 ## 2026-11-24 — 평가 관련 필수 조건 4개 체크
 - 한 일: 근거 보고 후 사용자 승인을 받아 CHECKLIST의 평가 관련 필수 조건 4개를 체크(줄마다 한계 병기)
 - 결정: 한계 문구 — toy 12건 기준 / openpyxl 확인(Excel 앱 미확인) / Fake 값·pricing 미검증 / 규칙 메커니즘만(실제 Run은 G6). 필수 조건 13개 모두 체크 완료

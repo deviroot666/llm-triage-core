@@ -12,7 +12,8 @@
 - 없음
 - 미검증: 모델별 effort 지원 범위, 캐시 최소 토큰 길이, count_tokens 모델별 지원·정확도, API JSON Schema 키워드 범위, format+tools 동시 사용 가능 여부, pricing 공식값, Edit/Write 시 hook 자동 실행, 실제 API에서의 warm-up·병렬·캐시 동작
 - 확인 대기: SPEC §1의 triage-init 언급(v0.2)
-- SPEC과 달라진 점(승인 대기): `avg_tool_calls`(호출 수)가 SPEC의 "평균 tool 왕복 수" 자리, 실패 유형에 `step_error` 추가·`priority_off_by_n`을 `<field>_off_by_n`으로 일반화, CSV는 utf-8-sig(BOM)
+- (완료) SPEC §7.4·§7.5·§7.10을 구현에 맞춤(avg_tool_calls, step_error·`<field>_off_by_n`, CSV utf-8-sig)
+- SPEC과 다른 미구현(결정 대기): §7.9 "custom_metrics를 History 시트에 열로 추가" — summary.json에는 `custom.*`로 들어가지만 `report.py` History에는 없음. Phase 5에서 주제 repo 도메인 지표(`domain/metrics.py`)를 붙일 때 같이 구현할지 결정
 - 설계 메모: supplement는 체인 전체 재실행(`confirmed["supplement"]` 누적, `prior_facts` 주입). 비용은 알려진 값만 합산+`cost.unknown_records`(전부 모르면 None). `fields.accuracy`=필드별 대표 지표 평균(`MAIN_SCORE`). 노이즈 판정은 parent의 std 이내. Fake 모드 `triage-eval run`은 기존 stub 응답(채점 값은 의미 없음), 입력 기반 `ToyResponder`는 tests 전용
 
 ## 실행 방법
