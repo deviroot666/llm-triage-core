@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — Phase 4a 완료 (dataset·graders·failures)
+- 한 일: `eval/dataset.py`(`load_cases`: split 선택, test의 unreviewed 거부, few-shot 중복 거부, `dataset_hash`), `eval/graders.py`(7개 grader + `aggregate` + `load_eval_spec` + `grade_case`), `eval/failures.py`(`classify_failures`, `summarize_failures`), 단위 테스트 30개
+- 결정: Phase 4는 4a/4b/4c로 분할. Fake는 core 미변경, 테스트 전용 `ToyResponder` 사용(Phase 5 Fake 모드는 기존 stub). `expected` 키는 필드 `path`와 같고 tool_calls는 `<step>.tools`. few-shot 중복 검사는 입력의 가장 긴 문자열 값 기준 휴리스틱. expected.status≠ok이면 answer_status 필드만 채점. 실패 유형은 SPEC 9종 + `step_error`, `<field>_off_by_n`
+- 확인: `pytest -q` 136 passed, `ruff check .` 통과, `ruff format --check .` 통과
+- 다음 할 일: Phase 4b (runlog·metrics·runner)
+
 ## 2026-11-24 — Phase 3 완료
 - 한 일: `state.py`(RequestState + SQLite StateStore, JSON 한 행), `service.py`(AnalyzeService: analyze/supplement/get, `logs/requests.jsonl`), `api.py`(FastAPI `create_app(service)`: POST /analyze, POST /requests/{id}/supplement, GET /requests/{id}), 테스트 7개 추가
 - 결정: supplement는 체인 전체 재실행(SPEC §5.8). fields는 `confirmed["supplement"]`에 누적해 `# 확정 상태`로 전달, 이전 facts는 `prior_facts`로 `# 조회 사실`에 주입. Chain이 만든 request_id는 state의 id로 교체(Chain 미수정). `create_app`은 service를 받음(`project` 연결은 Phase 5)
