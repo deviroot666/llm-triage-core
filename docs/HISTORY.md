@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — custom_metrics를 History 시트에 추가 (SPEC §7.9)
+- 한 일: `report.py` History에 `custom.<name>` 열 추가(`_custom_keys`: 모든 run의 `custom.*` 합집합, 정렬). 위치는 primary 뒤·평균 응답 앞. run에 없으면 빈 칸. CSV에도 동일하게 포함. 테스트 2개 추가
+- 결정: custom 지표는 의미(비율 여부)를 core가 몰라서 % 서식을 지정하지 않음. Δ·노이즈 판정은 primary에만 유지(SPEC 요구 없음)
+- 확인: `pytest -q` 179 passed, `ruff check .`·`ruff format --check .` 통과. SPEC은 이미 이 동작을 서술하고 있어 수정 없음
+- 다음 할 일: Phase 5 (Plan mode로 계획 먼저)
+
 ## 2026-11-24 — SPEC을 Phase 4 구현에 맞춤
 - 한 일: 사용자 승인으로 SPEC §7.4(`avg_tool_calls`=tool 호출 수), §7.5(`step_error` 추가, `<field>_off_by_n`, `{type, detail}`), §7.10(CSV utf-8-sig) 수정
 - 발견: SPEC §7.9의 "custom_metrics를 History 시트 열로 추가"가 `report.py`에 없음(summary.json에는 `custom.*`로 존재). 승인 범위 밖이라 수정하지 않고 STATE에 결정 대기로 기록

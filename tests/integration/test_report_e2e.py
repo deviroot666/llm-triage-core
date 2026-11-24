@@ -17,7 +17,7 @@ FEWSHOTS = [TOY / "prompts" / "extract" / "fewshot.md", TOY / "prompts" / "score
 RUN_IDS = ["Run-01", "Run-02", "Run-03"]
 
 
-def run_all(runs_dir, only=None):
+def run_all(runs_dir, only=None, custom_metrics=None):
     spec = load_eval_spec(TOY / "eval_spec.yaml")
     data = TOY / "data" / "cases.jsonl"
     cases = load_cases(data, "test", fewshot_paths=FEWSHOTS)
@@ -33,6 +33,7 @@ def run_all(runs_dir, only=None):
             spec,
             runs_dir=runs_dir,
             dataset_hash=dataset_hash(data),
+            custom_metrics=custom_metrics,
         )
     return cases, summaries
 
@@ -140,3 +141,30 @@ def test_report_skips_unfinished_runs_and_rejects_empty(toy, tmp_path):
         build_report(partial, tmp_path / "reports")
     result = build_report(base / "runs", tmp_path / "r2", run_ids=["Run-01", "Run-09"])
     assert result["runs"] == ["Run-01"] and result["skipped"] == ["Run-09"]
+
+
+def test_custom_metrics_become_history_columns(tmp_path):
+    runs = tmp_path / "runs"
+    run_all(runs, only=["Run-01"], custom_metrics=lambda records: {"score_consistency": 0.9})
+    run_all(runs, only=["Run-02"])  # no custom metric: its cell stays empty
+    paths = build_report(runs, tmp_path / "reports")
+    ws = load_workbook(paths["xlsx"])["History"]
+    header = [c.value for c in ws[1]]
+    assert header.count("custom.score_consistency") == 1
+    # custom columns sit between the task primaries and the latency/cost columns
+    assert header.index("scoring.priority.within_1") < header.index("custom.score_consistency")
+    assert header.index("custom.score_consistency") < header.index("평균 응답(s)")
+    col = header.index("custom.score_consistency")
+    cells = {r[0].value: r[col].value for r in ws.iter_rows(min_row=2)}
+    assert cells == {"Run-01": 0.9, "Run-02": None}
+    with paths["history_csv"].open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f))
+    assert rows[0][col] == "custom.score_consistency" and rows[1][col] == "0.9"
+    assert rows[2][col] == ""
+
+
+def test_history_has_no_custom_columns_without_custom_metrics(tmp_path):
+    run_all(tmp_path / "runs", only=["Run-01"])
+    paths = build_report(tmp_path / "runs", tmp_path / "reports")
+    header = [c.value for c in load_workbook(paths["xlsx"])["History"][1]]
+    assert not [h for h in header if str(h).startswith("custom.")]

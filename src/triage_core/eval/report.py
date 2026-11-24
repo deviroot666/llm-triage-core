@@ -86,6 +86,8 @@ def history_table(runs: list[dict]) -> tuple[list[str], list[list[Any]], dict[st
     by_id = {r["id"]: r for r in runs}
     header = ["Run ID", "날짜", "모델", "Prompt 버전"]
     header += [f"{t}.{_primary_name(runs, t)}" for t in tasks]
+    custom = _custom_keys(runs)  # domain metrics from triage.yaml `custom_metrics`
+    header += custom
     header += ["평균 응답(s)", "총비용($)", "개선사항", "Parent", "변경 변수"]
     header += [f"Δ {t}" for t in tasks] + ["노이즈 판정", "경고"]
     formats = {h: PERCENT for h in header if h.startswith("Δ ")}
@@ -102,6 +104,7 @@ def history_table(runs: list[dict]) -> tuple[list[str], list[list[Any]], dict[st
             rec.get("prompt_version"),
         ]
         row += [_primary(run, t).get("mean") for t in tasks]
+        row += [_metric(run, key) for key in custom]
         row += [
             _metric(run, "latency.mean_s"),
             _metric(run, "cost.total_usd"),
@@ -116,6 +119,11 @@ def history_table(runs: list[dict]) -> tuple[list[str], list[list[Any]], dict[st
         row += [_noise_text(run, parent, tasks), "; ".join(rec.get("warnings") or [])]
         rows.append(row)
     return header, rows, formats
+
+
+def _custom_keys(runs: list[dict]) -> list[str]:
+    """`custom.<name>` metric keys present in any run, sorted. Missing in a run -> empty cell."""
+    return sorted({k for r in runs for k in r["summary"]["metrics"] if k.startswith("custom.")})
 
 
 def _primary_name(runs: list[dict], task: str) -> str:
