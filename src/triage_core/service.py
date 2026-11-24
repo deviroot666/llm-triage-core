@@ -9,6 +9,9 @@ from triage_core.state import RequestState, StateStore
 
 _SUPPLEMENT_KEY = "supplement"  # user-provided extra fields, kept in 확정 상태
 _PRIOR_FACTS_KEY = "prior_facts"  # earlier lookup facts, re-injected as 조회 사실
+_PREVIOUS_KEY = (
+    "previous"  # earlier step outputs, kept out of the step-name keys (see _initial_ctx)
+)
 
 
 def _is_tool_output(value) -> bool:
@@ -64,7 +67,14 @@ class AnalyzeService:
         return self.store.get(request_id)
 
     def _initial_ctx(self, state: RequestState) -> dict:
-        ctx = dict(state.confirmed)
+        """Seed for a re-run. Earlier step outputs go under `previous`, never under their own step
+        name: otherwise `stop_if` would see a stale output of a step that has not run yet."""
+        ctx: dict = {}
+        if _SUPPLEMENT_KEY in state.confirmed:
+            ctx[_SUPPLEMENT_KEY] = state.confirmed[_SUPPLEMENT_KEY]
+        previous = {k: v for k, v in state.confirmed.items() if k != _SUPPLEMENT_KEY}
+        if previous:
+            ctx[_PREVIOUS_KEY] = previous
         if state.facts:
             ctx[_PRIOR_FACTS_KEY] = {"calls": [], "facts": list(state.facts)}
         return ctx
@@ -87,8 +97,9 @@ class AnalyzeService:
     @staticmethod
     def _apply(state: RequestState, result: ChainResult) -> None:
         ctx = result.ctx
+        skipped = {_PRIOR_FACTS_KEY, _PREVIOUS_KEY}
         state.confirmed = {
-            k: v for k, v in ctx.items() if not _is_tool_output(v) and k != _PRIOR_FACTS_KEY
+            k: v for k, v in ctx.items() if not _is_tool_output(v) and k not in skipped
         }
         state.facts = _collect_facts(ctx)
         state.status = result.status

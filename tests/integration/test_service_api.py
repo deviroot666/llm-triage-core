@@ -85,3 +85,40 @@ def test_unknown_request_returns_404(setup):
     _, _, client, _ = setup
     assert client.get("/requests/missing").status_code == 404
     assert client.post("/requests/missing/supplement", json={"fields": {}}).status_code == 404
+
+
+def test_rerun_does_not_let_a_stale_later_step_stop_an_earlier_one(tmp_path, prompts, registry):
+    """A re-run seeds earlier outputs under `previous`, so stop_if never sees a stale step."""
+    from conftest import Extract, Score
+    from triage_core.pipeline import Chain, LLMStep
+
+    def step(name, model_cls):
+        return LLMStep(
+            name=name,
+            model="haiku",
+            system=[prompts["extract_system"]],
+            user_template=prompts["extract_user"],
+            output_model=model_cls,
+        )
+
+    def stop_if(ctx):
+        second = ctx.get("second")
+        return "need_info" if second and second["answer_status"] == "need_info" else None
+
+    ready = {"answer_status": "ready", "missing_fields": [], "follow_up_questions": []}
+    need = {**ready, "answer_status": "need_info", "missing_fields": ["game_id"]}
+    fake = FakeLLMClient([ready, need, ready, {**ready, "game_id": "M2001"}])
+    service = AnalyzeService(
+        lambda run_vars, overrides: Chain([step("first", Score), step("second", Extract)], stop_if),
+        StateStore(tmp_path / "state.db"),
+        {},
+        fake,
+        log_path=None,
+    )
+    first = service.analyze({"report_text": "report"})
+    assert first.status == "need_info" and len(fake.calls) == 2
+    second = service.supplement(first.request_id, {"game_id": "M2001"})
+    assert second.status == "ok" and len(fake.calls) == 4  # both steps ran again
+    rerun_first = fake.calls[2]["messages"][0]["content"]
+    assert '"previous"' in rerun_first and "game_id" in rerun_first
+    assert "previous" not in service.get(first.request_id).confirmed

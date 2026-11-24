@@ -1,7 +1,7 @@
 # STATE
 
 ## 지금 하는 일
-- Phase 5b 진행 중: 주제 repo `../game-report-triage`(G0~G5). 5a(core CLI·project.py)는 완료. 187 passed, ruff 통과
+- Phase 5b 진행 중: 주제 repo `../game-report-triage`(G0~G5). 5a(core CLI·project.py)는 완료. 188 passed, ruff 통과
 
 ## 다음 할 일
 - (완료) 필수 조건 13개 체크 모두 승인·체크됨(평가 관련 4개 포함, 한계 문구 병기). 실제 검증은 Phase 6 live와 주제 repo G4·G6에서
@@ -16,12 +16,12 @@
 - 확인 대기: SPEC §1의 triage-init 언급(v0.2)
 - (완료) SPEC §7.4·§7.5·§7.10을 구현에 맞춤(avg_tool_calls, step_error·`<field>_off_by_n`, CSV utf-8-sig)
 - (완료) SPEC §7.9: `custom.*` 지표를 History 시트·CSV에 열로 추가(primary 뒤, 응답시간 앞). run마다 없으면 빈 칸, 서식은 지정하지 않음. Δ·노이즈 판정은 custom 지표에 적용하지 않음
-- 설계 메모: supplement는 체인 전체 재실행(`confirmed["supplement"]` 누적, `prior_facts` 주입). 비용은 알려진 값만 합산+`cost.unknown_records`(전부 모르면 None). `fields.accuracy`=필드별 대표 지표 평균(`MAIN_SCORE`). 노이즈 판정은 parent의 std 이내. Fake 모드 `triage-eval run`은 기존 stub 응답(채점 값은 의미 없음), 입력 기반 `ToyResponder`는 tests 전용
+- 설계 메모: supplement는 체인 전체 재실행(`confirmed["supplement"]` 누적, 이전 step 출력은 `previous`, 이전 facts는 `prior_facts`로 주입 — step 이름 키로 넣으면 stale 출력이 stop_if를 오발함). 비용은 알려진 값만 합산+`cost.unknown_records`(전부 모르면 None). `fields.accuracy`=필드별 대표 지표 평균(`MAIN_SCORE`). 노이즈 판정은 parent의 std 이내. Fake 모드 `triage-eval run`은 기존 stub 응답(채점 값은 의미 없음), 입력 기반 `ToyResponder`는 tests 전용
 
 ## 실행 방법
 - python: `C:\simhwa\triage\.venv\Scripts\python.exe` (3.14.10), 항상 `-m pip` / `-m pytest` / `-m ruff`
 - 설치: `python -m pip install -e ".[dev]"`
-- 테스트: `python -m pytest -q` (187 passed) / 린트: `python -m ruff check .` / 포맷: `python -m ruff format .`
+- 테스트: `python -m pytest -q` (188 passed) / 린트: `python -m ruff check .` / 포맷: `python -m ruff format .`
 - 예제: `examples/toy_domain/` (체인, `data/cases.jsonl` 12건, `eval_spec.yaml`, `configs/runs/Run-01~03.yaml`)
 - eval API(함수 호출): `run_eval(config, cases, chain_factory, client, spec, runs_dir=, dataset_hash=)` → `build_report(runs_dir, report_dir)`. 예: `tests/integration/test_report_e2e.py`
 - 백엔드: `AnalyzeService(chain_factory, StateStore(path), run_vars, client)` → `create_app(service)` / 주제 repo용 `create_project_app(project, client=None)`

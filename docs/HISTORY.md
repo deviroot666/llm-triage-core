@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — core 결함 수정: supplement 재실행의 stale step 출력
+- 발견: game 체인(classify→extract→...)을 만들다 확인. `AnalyzeService._initial_ctx`가 이전 step 출력을 step 이름 키로 넣어서, 재실행 중 첫 step 직후 `stop_if`가 아직 실행 안 된 뒤쪽 step의 낡은 `need_info`를 보고 체인을 중단함(toy는 첫 step이 extract라 덮어써져 안 드러남)
+- 수정: 이전 step 출력은 `previous`, 보충 값은 `supplement`, 이전 facts는 `prior_facts` 아래에 둠. 저장되는 `confirmed`에서 `previous`는 제외(항상 최신 실행의 출력만). 모델에는 `# 확정 상태`에 `previous`로 계속 노출
+- 확인: 새 테스트가 옛 동작에서는 실패(need_info로 멈춤)하고 수정 후 통과. `pytest -q` 188 passed, `ruff check .` 통과
+- 다음 할 일: game-report-triage G3
+
 ## 2026-11-24 — Phase 5a 완료 (core CLI·project.py)
 - 한 일: `project.py`(`load_project`: triage.yaml 로딩, `module:function` import, 경로는 root 기준), `cli.py`(`triage-eval run|report`, `triage-serve` 127.0.0.1, 사용자 오류는 exit 2), `api.create_project_app`(state.db·logs를 프로젝트 루트에), `pyproject [project.scripts]`, toy `triage.yaml`, 테스트 8개
 - 결정: 사용자 지시로 Phase 계획 승인 절차 생략(메모리에 기록). Fake 모드 `triage-eval run`은 기존 stub 응답이라 점수가 0(배선 확인용). fewshot 경로는 chain 스텝의 `fewshot` 속성에서 가져와 test 입력 누출 검사에 사용
