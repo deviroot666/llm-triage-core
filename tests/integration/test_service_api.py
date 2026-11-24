@@ -122,3 +122,60 @@ def test_rerun_does_not_let_a_stale_later_step_stop_an_earlier_one(tmp_path, pro
     rerun_first = fake.calls[2]["messages"][0]["content"]
     assert '"previous"' in rerun_first and "game_id" in rerun_first
     assert "previous" not in service.get(first.request_id).confirmed
+
+
+def _service(tmp_path, fake, **kwargs):
+    return AnalyzeService(
+        build_chain, StateStore(tmp_path / "state.db"), RUN_VARS, fake, log_path=None, **kwargs
+    )
+
+
+def test_per_request_models_apply_to_that_request_only(tmp_path, tool_use, final_text):
+    from test_toy_chain import happy_script
+
+    fake = FakeLLMClient(happy_script(tool_use, final_text) * 2)
+    client = TestClient(create_app(_service(tmp_path, fake)))
+    body = {"input": INPUT, "models": {"extract": "sonnet"}}
+    assert client.post("/analyze", json=body).json()["status"] == "ok"
+    first_models = [c["model"] for c in fake.calls]
+    assert first_models == [
+        "sonnet",
+        "haiku",
+        "haiku",
+        "haiku",
+        "sonnet",
+    ]  # toy default: score=sonnet
+    fake.calls.clear()
+    assert client.post("/analyze", json={"input": INPUT}).json()["status"] == "ok"
+    assert [c["model"] for c in fake.calls] == ["haiku", "haiku", "haiku", "haiku", "sonnet"]
+
+
+def test_request_models_are_merged_over_the_service_default(tmp_path, tool_use, final_text):
+    from test_toy_chain import happy_script
+
+    fake = FakeLLMClient(happy_script(tool_use, final_text))
+    service = _service(tmp_path, fake, model_overrides={"lookup": "sonnet"})
+    service.analyze(INPUT, {"extract": "sonnet"})
+    assert [c["model"] for c in fake.calls] == ["sonnet", "sonnet", "sonnet", "sonnet", "sonnet"]
+
+
+def test_supplement_accepts_models_too(setup):
+    fake, service, client, _ = setup
+    rid = client.post("/analyze", json={"input": INPUT}).json()["request_id"]
+    client.post(
+        f"/requests/{rid}/supplement",
+        json={"fields": {"game_id": "M2001"}, "models": {"extract": "sonnet"}},
+    )
+    assert fake.calls[1]["model"] == "sonnet"  # the re-run's extract step
+
+
+def test_unknown_model_alias_is_rejected_with_422(tmp_path, tool_use, final_text):
+    from test_toy_chain import happy_script
+
+    fake = FakeLLMClient(happy_script(tool_use, final_text))
+    app = create_app(_service(tmp_path, fake), known_models={"haiku", "sonnet"})
+    client = TestClient(app)
+    bad = client.post("/analyze", json={"input": INPUT, "models": {"extract": "gpt-9"}})
+    assert bad.status_code == 422 and "gpt-9" in bad.text and fake.calls == []
+    ok = client.post("/analyze", json={"input": INPUT, "models": {"extract": "sonnet"}})
+    assert ok.status_code == 200

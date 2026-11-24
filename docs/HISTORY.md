@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — 요청별 모델 override (SPEC §6 render_model_toggle 지원)
+- 한 일: `POST /analyze`·`/requests/{id}/supplement`에 선택 필드 `models`(step→alias), `AnalyzeService.analyze/supplement(…, model_overrides)`, `create_app(service, known_models=)`(모르는 alias는 422), `create_project_app`이 models.yaml의 alias만 허용. 테스트 4개 추가
+- 결정: 요청별 override는 서비스 기본 `model_overrides` 위에 병합되고 해당 요청에만 적용. SPEC §6이 화면의 Step별 haiku/sonnet 토글을 요구하는데 백엔드가 모델을 고정하고 있어 필요했던 변경(SPEC에 API 필드로 명시돼 있지 않음 → 보고 대상)
+- 확인: `pytest -q` 192 passed, `ruff check .`·`ruff format --check .` 통과. STATE를 30줄 이내로 정리
+- 다음 할 일: game G5
+
 ## 2026-11-24 — core 결함 수정: supplement 재실행의 stale step 출력
 - 발견: game 체인(classify→extract→...)을 만들다 확인. `AnalyzeService._initial_ctx`가 이전 step 출력을 step 이름 키로 넣어서, 재실행 중 첫 step 직후 `stop_if`가 아직 실행 안 된 뒤쪽 step의 낡은 `need_info`를 보고 체인을 중단함(toy는 첫 step이 extract라 덮어써져 안 드러남)
 - 수정: 이전 step 출력은 `previous`, 보충 값은 `supplement`, 이전 facts는 `prior_facts` 아래에 둠. 저장되는 `confirmed`에서 `previous`는 제외(항상 최신 실행의 출력만). 모델에는 `# 확정 상태`에 `previous`로 계속 노출

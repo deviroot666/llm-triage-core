@@ -13,10 +13,12 @@ from triage_core.state import StateStore
 
 class AnalyzeBody(BaseModel):
     input: dict
+    models: dict[str, str] | None = None  # step name -> model alias, for this request only
 
 
 class SupplementBody(BaseModel):
     fields: dict
+    models: dict[str, str] | None = None
 
 
 def _traces_summary(result: ChainResult) -> list[dict]:
@@ -55,18 +57,28 @@ def _response(result: ChainResult) -> dict:
     }
 
 
-def create_app(service: AnalyzeService) -> FastAPI:
-    """FastAPI app over an AnalyzeService. Keys, model calls and tools stay server-side."""
+def create_app(service: AnalyzeService, *, known_models: set[str] | None = None) -> FastAPI:
+    """FastAPI app over an AnalyzeService. Keys, model calls and tools stay server-side.
+
+    known_models: the allowed model aliases; a request naming another alias gets a 422.
+    """
     app = FastAPI(title="triage")
+
+    def check_models(models: dict[str, str] | None) -> None:
+        unknown = sorted(set((models or {}).values()) - known_models) if known_models else []
+        if unknown:
+            raise HTTPException(status_code=422, detail=f"unknown model alias: {unknown}")
 
     @app.post("/analyze")
     def analyze(body: AnalyzeBody) -> dict:
-        return _response(service.analyze(body.input))
+        check_models(body.models)
+        return _response(service.analyze(body.input, body.models))
 
     @app.post("/requests/{request_id}/supplement")
     def supplement(request_id: str, body: SupplementBody) -> dict:
+        check_models(body.models)
         try:
-            return _response(service.supplement(request_id, body.fields))
+            return _response(service.supplement(request_id, body.fields, body.models))
         except KeyError:
             raise HTTPException(status_code=404, detail="request not found") from None
 
@@ -85,11 +97,10 @@ def create_project_app(project: Project, client=None) -> FastAPI:
 
     client defaults to the real client, or the Fake client when TRIAGE_FAKE_LLM=1.
     """
+    models = load_models(project.root)
     if client is None:
         client = create_client(
-            load_settings(project.root / ".env"),
-            models=load_models(project.root),
-            pricing=load_pricing(project.root),
+            load_settings(project.root / ".env"), models=models, pricing=load_pricing(project.root)
         )
     service = AnalyzeService(
         project.chain_factory,
@@ -98,4 +109,4 @@ def create_project_app(project: Project, client=None) -> FastAPI:
         client,
         log_path=project.root / "logs" / "requests.jsonl",
     )
-    return create_app(service)
+    return create_app(service, known_models=set(models))

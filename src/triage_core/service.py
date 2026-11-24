@@ -50,17 +50,22 @@ class AnalyzeService:
         self.model_overrides = model_overrides
         self.log_path = log_path
 
-    def analyze(self, input: dict) -> ChainResult:
-        """Start a new request and run the chain on it."""
-        state = RequestState(request_id=uuid.uuid4().hex, original_input=dict(input))
-        return self._run(state, event="analyze")
+    def analyze(self, input: dict, model_overrides: dict | None = None) -> ChainResult:
+        """Start a new request and run the chain on it.
 
-    def supplement(self, request_id: str, fields: dict) -> ChainResult:
+        model_overrides (step name -> model alias) replaces the service default for this call only.
+        """
+        state = RequestState(request_id=uuid.uuid4().hex, original_input=dict(input))
+        return self._run(state, event="analyze", model_overrides=model_overrides)
+
+    def supplement(
+        self, request_id: str, fields: dict, model_overrides: dict | None = None
+    ) -> ChainResult:
         """Merge user-provided fields into the stored state and re-run the chain."""
         state = self.store.get(request_id)
         merged = {**state.confirmed.get(_SUPPLEMENT_KEY, {}), **fields}
         state.confirmed = {**state.confirmed, _SUPPLEMENT_KEY: merged}
-        return self._run(state, event="supplement")
+        return self._run(state, event="supplement", model_overrides=model_overrides)
 
     def get(self, request_id: str) -> RequestState:
         """Stored state of a request. Raises KeyError if unknown."""
@@ -79,8 +84,11 @@ class AnalyzeService:
             ctx[_PRIOR_FACTS_KEY] = {"calls": [], "facts": list(state.facts)}
         return ctx
 
-    def _run(self, state: RequestState, *, event: str) -> ChainResult:
-        chain = self.chain_factory(self.run_vars, self.model_overrides)
+    def _run(
+        self, state: RequestState, *, event: str, model_overrides: dict | None = None
+    ) -> ChainResult:
+        overrides = {**(self.model_overrides or {}), **(model_overrides or {})} or None
+        chain = self.chain_factory(self.run_vars, overrides)
         result = chain.run(
             self.client,
             state.original_input,
