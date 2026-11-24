@@ -1,13 +1,19 @@
 # STATE
 
 ## 지금 하는 일
-- 없음 (repo 초기 상태)
+- 없음 (Phase 0 완료, 커밋됨)
 
 ## 다음 할 일
-- SPEC §12 Phase 0: repo 초기화, pyproject, .gitignore, .env.example, `.claude/settings.json`(SPEC §13)
+- SPEC §12 Phase 1: config(pricing 포함), LLMClient+Fake, prompts, schemas
+- 시작 전 Plan mode로 계획 → 승인. 구현 전 anthropic SDK 소스로 API 파라미터·모델 ID 확인
 
 ## 막힌 점
 - 없음
+- 미검증: `/hooks` 화면은 이 앱에서 못 열어서, hook 스크립트를 직접 실행해 동작만 확인함
 
 ## 실행 방법
-- 아직 없음 (Phase 0 이후 기록)
+- python: `C:\simhwa\triage\.venv\Scripts\python.exe` (3.14.10), 항상 `-m pip` / `-m pytest` / `-m ruff`
+- 설치: `python -m pip install -e ".[dev]"`
+- 테스트: `python -m pytest -q` / 린트: `python -m ruff check .`
+- hook: `.claude/hooks/ruff_format.py` (venv는 `../.venv` 상대 경로 가정)
+- 체크리스트: `docs/CHECKLIST.md` (필수 조건 체크는 근거 보고 후 사용자 승인으로)
