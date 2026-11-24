@@ -1,5 +1,9 @@
 # HISTORY
 
+## 2026-11-24 — SPEC §5.9 갱신 (요청별 models)
+- 한 일: 사용자 승인으로 SPEC §5.9에 `analyze/supplement(..., model_overrides)`, `models` 요청 필드, `known_models` 422, `create_project_app`을 반영
+- 다음 할 일: 사람 검수(사용자, game cases) → Phase 6
+
 ## 2026-11-24 — Phase 5 완료 (core CLI + 주제 repo game-report-triage)
 - 한 일: core 5a(`project.py`·`cli.py`)에 이어 주제 repo G0~G5 구현(더미 DB·rules·tools·schemas·prompts·chain·cases 120건·few-shot·Streamlit·Run-01). 자세한 내용은 `../game-report-triage/docs/HISTORY.md`
 - core에서 game 작업 중 발견·수정한 것: ① supplement 재실행이 이전 step 출력을 step 이름 키로 넣어 stop_if를 오발(→ `previous`로 이동) ② Streamlit 모델 토글을 위한 요청별 `models` override

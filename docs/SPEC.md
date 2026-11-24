@@ -227,11 +227,12 @@ class Chain:
 - 재분석: 사용자가 누락 정보(예: 게임 ID)를 추가 → 기존 state에 병합 → 체인 재실행
 
 ### 5.9 `service.py` + `api.py` — 백엔드 (강의 "웹과 모바일이 같은 AI 백엔드")
-- `AnalyzeService(chain_factory, state_store, run_vars)`: `analyze(input) -> ChainResult`, `supplement(request_id, fields) -> ChainResult`, `get(request_id)`
+- `AnalyzeService(chain_factory, state_store, run_vars, client)`: `analyze(input, model_overrides=None) -> ChainResult`, `supplement(request_id, fields, model_overrides=None) -> ChainResult`, `get(request_id)`. 요청별 `model_overrides`(Step명 → 모델 별칭)는 서비스 기본값 위에 병합되어 그 요청에만 적용된다
 - API 키·모델 호출·도구 실행은 서버에서만
-- FastAPI (`create_app(project)`):
-  - `POST /analyze` → `{request_id, status, result, traces_summary}`
-  - `POST /requests/{request_id}/supplement`
+- FastAPI (`create_app(service, known_models=None)`, 주제 repo용 `create_project_app(project, client=None)`):
+  - `POST /analyze` (body: `{input, models?}`) → `{request_id, status, result, traces_summary}`
+  - `POST /requests/{request_id}/supplement` (body: `{fields, models?}`)
+  - `models`의 별칭이 `known_models`(`models.yaml`)에 없으면 422. 화면의 Step별 모델 토글(§6)이 사용
   - `GET /requests/{request_id}`
 - 요청 로그: `logs/requests.jsonl`, 모든 줄에 `request_id`
 - triage-serve 기본 바인딩 127.0.0.1 (인증 없음, v0.1은 로컬 전용)
