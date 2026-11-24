@@ -1,5 +1,11 @@
 # HISTORY
 
+## 2026-11-24 — client.py sync 전용 정리
+- 한 일: `AsyncLLMClient`·`FakeLLMClient.acreate` 삭제, async 테스트 2개 삭제, pyproject에서 `pytest-asyncio`와 asyncio 설정 제거, SPEC §2·§5.6 수정
+- 결정: 사용처 없는 의존성은 제거(사용 계획 있으면 유지가 기준). `count_tokens` 래퍼는 사용처가 생기는 Phase 2로 연기(제외 아님), SPEC §5.6 "Phase 1"→"Phase 2"
+- 확인: `pytest -q` 41 passed(`-p no:asyncio`로도 통과), `ruff check .` 통과
+- 다음 할 일: Phase 2 (Plan mode로 계획 먼저)
+
 ## 2026-11-24 SPEC v0.1 범위 축소·결함 수정
 - 결함: 동시 실행 캐시 warm-up, 캐시 경고 조건, facts 생성 규칙, 1-변수 그룹 단위
 - 축소: async·generate·template·triage-init·core web·GET /requests·--resume·일부 시트 → v0.2

@@ -59,7 +59,7 @@
 
 - Python 3.13 이상 (사용자 로컬: 3.14.10), Windows 11 → `pathlib`, `encoding="utf-8"` 명시
 - 의존성: `anthropic`, `pydantic>=2`, `jinja2`, `pyyaml`, `openpyxl`, `fastapi`, `uvicorn`, `httpx`, `streamlit`, `python-dotenv`
-- 개발: `pytest`, `pytest-asyncio`, `ruff`
+- 개발: `pytest`, `ruff`
 - 버전은 설치 시점 최신 안정판, `pyproject.toml`에 하한만
 - `src/` 레이아웃, 패키지명 `triage_core`
 - 비밀값: `.env`의 `ANTHROPIC_API_KEY`. `.env` 커밋 금지, `.env.example`만 커밋
@@ -174,7 +174,7 @@ llm-triage-core/
 - 동적 값(입력, 조회 결과, 시각, request_id)은 절대 system에 넣지 않는다
 - "중간에 놓인 근거는 놓치기 쉽다" → 가장 중요한 규칙은 system 앞부분, 현재 입력은 끝
 - 캐시 hit 확인: 응답 usage의 cache_creation_input_tokens/cache_read_input_tokens 기록.
-  - 정적 prefix 길이: Phase 1에서 count_tokens로 Step별 측정해 README에 기록. 모델별 최소 캐시 길이 미달이면 "캐시 미적용"으로 표시 (# UNVERIFIED: 최소 길이)
+  - 정적 prefix 길이: Phase 2에서 Step과 함께 count_tokens로 Step별 측정해 README에 기록. 모델별 최소 캐시 길이 미달이면 "캐시 미적용"으로 표시 (# UNVERIFIED: 최소 길이)
   - 경고 조건: warm-up(§7.7) 이후 호출에서 read가 0이면 경고. warm-up 이전·최소 길이 미달 Step은 경고 제외
 
 ### 5.7 `pipeline.py`

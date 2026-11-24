@@ -1,4 +1,3 @@
-import asyncio
 import json
 import time
 from dataclasses import dataclass, field
@@ -135,51 +134,6 @@ class LLMClient:
         )
 
 
-class AsyncLLMClient:
-    """Async variant of LLMClient."""
-
-    def __init__(self, sdk=None, *, api_key=None, models=None, pricing=None, sleep=asyncio.sleep):
-        self._sdk = sdk if sdk is not None else anthropic.AsyncAnthropic(api_key=api_key)
-        self.models = models if models is not None else load_models()
-        self.pricing = pricing if pricing is not None else load_pricing()
-        self._sleep = sleep
-
-    async def create(
-        self,
-        model,
-        system_blocks,
-        messages,
-        *,
-        tools=None,
-        tool_choice=None,
-        output_format=None,
-        params=None,
-    ) -> LLMResult:
-        model_id = self.models.get(model, model)
-        kwargs = _build_kwargs(
-            model_id, system_blocks, messages, tools, tool_choice, output_format, params
-        )
-        retries = 0
-        start = time.perf_counter()
-        while True:
-            try:
-                response = await self._sdk.messages.create(**kwargs)
-                break
-            except Exception as exc:
-                if not _is_retryable(exc) or retries >= MAX_RETRIES:
-                    raise
-                await self._sleep(2**retries)
-                retries += 1
-        latency_ms = (time.perf_counter() - start) * 1000
-        return _to_result(
-            response,
-            parse_json=output_format is not None,
-            latency_ms=latency_ms,
-            retries=retries,
-            pricing=self.pricing,
-        )
-
-
 def _stub_from_schema(schema: dict) -> Any:
     if "enum" in schema:
         return schema["enum"][0]
@@ -257,9 +211,6 @@ class FakeLLMClient:
             stop_reason="end_turn",
             model=self.models.get(model, model),
         )
-
-    async def acreate(self, *args, **kwargs) -> LLMResult:
-        return self.create(*args, **kwargs)
 
 
 def create_client(settings: Settings, *, models=None, pricing=None):

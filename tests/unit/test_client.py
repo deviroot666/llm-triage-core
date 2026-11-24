@@ -5,10 +5,8 @@ from anthropic.types import Message, TextBlock, Usage
 
 from triage_core.config import Settings, load_pricing
 from triage_core.llm.client import (
-    AsyncLLMClient,
     FakeLLMClient,
     LLMClient,
-    LLMResult,
     create_client,
 )
 
@@ -59,11 +57,6 @@ class FakeSdk:
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
-
-
-class FakeAsyncSdk(FakeSdk):
-    async def create(self, **kwargs):
-        return FakeSdk.create(self, **kwargs)
 
 
 def client(outcomes, sleeps=None):
@@ -175,13 +168,6 @@ def test_non_retryable_error_is_raised_immediately():
     assert len(sdk.calls) == 1
 
 
-async def test_async_client_returns_result():
-    sdk = FakeAsyncSdk([make_message(text="async ok")])
-    c = AsyncLLMClient(sdk=sdk, models=MODELS, pricing=PRICING)
-    result = await c.create("haiku", [], [], params={"max_tokens": 8})
-    assert result.text == "async ok"
-
-
 def test_fake_returns_scripted_responses_in_order_and_records_calls():
     fake = FakeLLMClient(["first", {"answer_status": "ready"}])
     r1 = fake.create("haiku", [], [{"role": "user", "content": "a"}], params={"max_tokens": 8})
@@ -201,11 +187,6 @@ def test_fake_raises_scripted_exception():
     fake = FakeLLMClient([RuntimeError("boom")])
     with pytest.raises(RuntimeError):
         fake.create("haiku", [], [], params={"max_tokens": 8})
-
-
-async def test_fake_supports_async():
-    result = await FakeLLMClient(["x"]).acreate("haiku", [], [], params={"max_tokens": 8})
-    assert isinstance(result, LLMResult) and result.text == "x"
 
 
 def test_create_client_returns_fake_in_fake_mode():
