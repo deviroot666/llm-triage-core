@@ -349,15 +349,26 @@ def test_find_claude_uses_the_env_override_then_fails_clearly(tmp_path, monkeypa
         find_claude()
 
 
-def test_settings_select_the_backend_without_requiring_a_key(monkeypatch, tmp_path):
+def test_default_backend_is_the_cli_and_needs_no_key(monkeypatch, tmp_path):
     for name in ("ANTHROPIC_API_KEY", "TRIAGE_FAKE_LLM", "TRIAGE_LLM_BACKEND"):
         monkeypatch.delenv(name, raising=False)
     env_file = tmp_path / ".env"
-    with pytest.raises(MissingApiKeyError, match="claude-cli"):
-        load_settings(env_file)
-    monkeypatch.setenv("TRIAGE_LLM_BACKEND", "claude-cli")
     settings = load_settings(env_file)
     assert settings.backend == "claude-cli" and settings.api_key is None
+    monkeypatch.setenv("TRIAGE_LLM_BACKEND", "")  # empty value also means the default
+    assert load_settings(env_file).backend == "claude-cli"
+
+
+def test_api_backend_is_opt_in_and_requires_a_key(monkeypatch, tmp_path):
+    for name in ("ANTHROPIC_API_KEY", "TRIAGE_FAKE_LLM"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("TRIAGE_LLM_BACKEND", "api")
+    env_file = tmp_path / ".env"
+    with pytest.raises(MissingApiKeyError, match="TRIAGE_LLM_BACKEND=api"):
+        load_settings(env_file)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    settings = load_settings(env_file)
+    assert settings.backend == "api" and settings.api_key == "sk-ant-test"
     monkeypatch.setenv("TRIAGE_LLM_BACKEND", "carrier-pigeon")
     with pytest.raises(ValueError, match="TRIAGE_LLM_BACKEND"):
         load_settings(env_file)

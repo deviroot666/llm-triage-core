@@ -20,18 +20,18 @@ pip install "llm-triage-core @ git+https://github.com/<GITHUB_USER>/llm-triage-c
 
 private repo면 pip의 git 설치에 GitHub 인증(토큰 또는 SSH)이 필요하다. 한 주제의 eval이 진행되는 동안에는 core 태그를 바꾸지 않는다(결과 재현성).
 
-## API 키와 Fake 모드
+## 백엔드, API 키, Fake 모드
 
-- 실제 호출은 환경변수 또는 `.env`의 **`ANTHROPIC_API_KEY`**를 쓴다. 이 키는 Claude 앱·Claude Code에 로그인한 계정과 별개이며, 어느 계정의 키를 넣느냐가 API 청구 대상을 정한다. `.env`는 커밋하지 않는다(`.env.example` 참고).
+- **기본 백엔드는 Claude Code 헤드리스 모드(`claude -p`)**다. API 키 없이 `claude`에 로그인된 상태면 바로 동작한다(아래 절). Messages API는 `TRIAGE_LLM_BACKEND=api`로 고를 때만 쓰며, 그때는 환경변수 또는 `.env`의 **`ANTHROPIC_API_KEY`**가 필요하다.
+- API 백엔드에서 쓰는 키다. 이 키는 Claude 앱·Claude Code에 로그인한 계정과 별개이며, 어느 계정의 키를 넣느냐가 API 청구 대상을 정한다. `.env`는 커밋하지 않는다(`.env.example` 참고).
 - `ANTHROPIC_BASE_URL`이 환경에 있으면 SDK가 그 주소로 보낸다. 기본 주소(`https://api.anthropic.com`)인지 확인하고 쓴다.
 - `TRIAGE_FAKE_LLM=1`이면 API 없이 동작한다. core의 Fake 응답은 스키마 stub이라 점수는 의미 없고 배선 확인용이다.
 
-## Claude Code CLI 백엔드 (API 키 없이, 구독 로그인)
+## Claude Code CLI 백엔드 (기본, API 키 없이 구독 로그인)
 
-API 키나 크레딧이 없을 때 쓰는 대체 경로다. `claude` CLI(Claude Code)로 로그인된 상태여야 한다.
+기본 경로다. `claude` CLI(Claude Code)로 로그인된 상태여야 한다. 환경변수를 따로 설정할 필요가 없다(`TRIAGE_LLM_BACKEND=claude-cli`와 같다).
 
 ```powershell
-$env:TRIAGE_LLM_BACKEND = "claude-cli"
 triage-eval run configs/runs/Run-01.yaml --limit 5
 ```
 

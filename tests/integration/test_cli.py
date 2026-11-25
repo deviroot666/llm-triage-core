@@ -94,8 +94,9 @@ def test_two_changed_variables_need_allow_multi(project_dir, capsys):
     assert "warning: multiple variable groups" in capsys.readouterr().out
 
 
-def test_missing_api_key_is_a_clean_error_without_fake_mode(project_dir, monkeypatch, capsys):
+def test_missing_api_key_is_a_clean_error_for_the_api_backend(project_dir, monkeypatch, capsys):
     monkeypatch.delenv("TRIAGE_FAKE_LLM")
+    monkeypatch.setenv("TRIAGE_LLM_BACKEND", "api")
     assert cli.eval_main(["run", "configs/runs/Run-01.yaml"]) == 2
     assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
 

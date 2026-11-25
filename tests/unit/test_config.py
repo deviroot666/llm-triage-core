@@ -65,9 +65,10 @@ def test_project_models_yaml_overrides_default(tmp_path):
     assert models["haiku"] == "claude-custom"
 
 
-def test_settings_missing_api_key_raises(monkeypatch, tmp_path):
+def test_settings_missing_api_key_raises_for_the_api_backend(monkeypatch, tmp_path):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("TRIAGE_FAKE_LLM", raising=False)
+    monkeypatch.setenv("TRIAGE_LLM_BACKEND", "api")
     with pytest.raises(MissingApiKeyError):
         load_settings(env_file=tmp_path / "none.env")
 

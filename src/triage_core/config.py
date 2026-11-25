@@ -15,31 +15,33 @@ class MissingApiKeyError(RuntimeError):
 
 
 BACKENDS = ("api", "claude-cli")
+DEFAULT_BACKEND = "claude-cli"  # Claude Code headless mode (`claude -p`), plan login, no API key
 
 
 @dataclass(frozen=True)
 class Settings:
     api_key: str | None
     fake_llm: bool
-    backend: str = "api"  # "claude-cli": Claude Code CLI with the plan login, no API key
+    backend: str = DEFAULT_BACKEND  # "api": Messages API, needs ANTHROPIC_API_KEY (opt-in)
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
     """Load .env and environment.
 
-    An API key is required unless TRIAGE_FAKE_LLM=1 or TRIAGE_LLM_BACKEND=claude-cli (the Claude
-    Code CLI logs in with the user's plan; any key in the environment is then never used).
+    The default backend is the Claude Code CLI in headless mode (`claude -p`, logged in with the
+    user's plan; any key in the environment is never used). The Messages API is opt-in with
+    TRIAGE_LLM_BACKEND=api and then requires ANTHROPIC_API_KEY (unless TRIAGE_FAKE_LLM=1).
     """
     load_dotenv(env_file if env_file is not None else Path(".env"), override=False)
     fake = os.environ.get("TRIAGE_FAKE_LLM", "") == "1"
-    backend = os.environ.get("TRIAGE_LLM_BACKEND", "api").strip() or "api"
+    backend = os.environ.get("TRIAGE_LLM_BACKEND", DEFAULT_BACKEND).strip() or DEFAULT_BACKEND
     if backend not in BACKENDS:
         raise ValueError(f"TRIAGE_LLM_BACKEND must be one of {BACKENDS}, got {backend!r}")
     key = os.environ.get("ANTHROPIC_API_KEY") or None
     if key is None and not fake and backend == "api":
         raise MissingApiKeyError(
-            "ANTHROPIC_API_KEY is not set. Put it in .env (see .env.example), "
-            "set TRIAGE_LLM_BACKEND=claude-cli to use the Claude Code CLI, "
+            "TRIAGE_LLM_BACKEND=api needs ANTHROPIC_API_KEY, but it is not set. Put it in .env "
+            "(see .env.example), unset TRIAGE_LLM_BACKEND to use the Claude Code CLI (default), "
             "or set TRIAGE_FAKE_LLM=1 to run without the API."
         )
     return Settings(api_key=key, fake_llm=fake, backend=backend)
